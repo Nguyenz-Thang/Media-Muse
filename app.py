@@ -321,8 +321,27 @@ def dot_ra_ma(dot_id):
     return redirect(url_for("test_home"))
 
 
+def find_ffmpeg(cfg_value):
+    """Tìm ffmpeg kể cả khi vừa cài bằng winget mà PATH chưa cập nhật."""
+    import glob
+    import shutil
+    if cfg_value and cfg_value != "ffmpeg":
+        return cfg_value
+    if shutil.which("ffmpeg"):
+        return "ffmpeg"
+    la = os.environ.get("LOCALAPPDATA", "")
+    cands = [os.path.join(la, "Microsoft", "WinGet", "Links", "ffmpeg.exe")]
+    cands += glob.glob(os.path.join(la, "Microsoft", "WinGet", "Packages", "Gyan.FFmpeg*", "ffmpeg-*", "bin", "ffmpeg.exe"))
+    for c in cands:
+        if c and os.path.exists(c):
+            return c
+    log("CẢNH BÁO: không tìm thấy FFmpeg. Web vẫn chạy nhưng chưa dựng được video (xem HUONG_DAN.md mục Gặp lỗi)")
+    return "ffmpeg"
+
+
 def main():
     STATE["cfg"] = load_cfg()
+    STATE["cfg"]["ffmpeg"] = find_ffmpeg(STATE["cfg"].get("ffmpeg"))
     os.makedirs(CACHE, exist_ok=True)
     store()
     threading.Thread(target=worker, daemon=True).start()
