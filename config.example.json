@@ -1,0 +1,9 @@
+{
+  "storage": "local",
+  "drive_root": "ADS-AO-THAI",
+  "local_root": "du_lieu_thu",
+  "anthropic_api_key": "",
+  "ffmpeg": "ffmpeg",
+  "auto": true,
+  "auto_minutes": 5
+}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Tổng quan{% endblock %}{% block body %}
+<h1>Tổng quan <span class="muted" style="font-size:14px;font-weight:400">· lưu trữ: {{ 'Google Drive' if store.kind=='drive' else 'thư mục trên máy (chạy thử)' }} / {{ store.root_name }}</span></h1>
+<div class="card"><h2>Câu lệnh gửi cho Muse <button class="btn sm sec right" onclick="copyText('cmd')">Chép</button></h2>
+<div class="cmd" id="cmd">{{ muse_cmd }}</div>
+<p class="muted">Tạo xong các mã thì chép câu này dán vào Muse. Muse làm xong, web sẽ tự phát hiện và dựng video
+{% if state.cfg.auto %}(tự kiểm tra mỗi {{ state.cfg.auto_minutes }} phút{% if state.last_check %}, lần cuối {{ state.last_check }}{% endif %}){% endif %}.</p>
+<form method="post" action="/kiem-tra"><button class="btn">Kiểm tra Drive & dựng ngay</button>
+{% if state.busy %}<span class="tag dang_dung" style="margin-left:10px">Đang xử lý: {{ state.busy }}</span>{% endif %}</form></div>
+<div class="card"><h2>Các mã <a class="btn sm right" href="/tai/moi">+ Tạo mã tái</a></h2>
+{% if rows %}<table><tr><th>Mã</th><th>Màu</th><th>Trạng thái</th><th>Video thô</th><th>Video đã dựng</th><th>Tạo lúc</th></tr>
+{% for r in rows %}<tr><td><a href="/ma/{{ r.code }}"><b>{{ r.code }}</b></a></td><td>{{ r.colors|join(', ') }}</td>
+<td><span class="tag {{ r.status }}">{{ STATUS.get(r.status, r.status) }}</span></td><td>{{ r.n_tho or 0 }}</td><td>{{ r.n_final or 0 }}/{{ r.n_video }}</td><td class="muted">{{ r.created }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Chưa có mã nào. Bấm “+ Tạo mã tái” để bắt đầu.</p>{% endif %}</div>
+<div class="card"><h2>Nhật ký <a class="btn sm sec right" href="/">Tải lại</a></h2><div class="log">{% for l in log %}{{ l }}<br>{% else %}<span class="muted">Chưa có hoạt động</span>{% endfor %}</div></div>
+{% endblock %}

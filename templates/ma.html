@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}{{ ma.code }}{% endblock %}{% block body %}
+<h1>Mã {{ ma.code }} <span class="tag {{ ma.status }}">{{ STATUS.get(ma.status, ma.status) }}</span>
+{% if link %}<a class="btn sm sec" href="{{ link }}" target="_blank">Mở thư mục trên Drive</a>{% endif %}</h1>
+{% if ma.error %}<div class="flash">Lỗi lần dựng trước: {{ ma.error }}</div>{% endif %}
+<div class="card"><h2>Màu & ảnh gốc</h2><div class="grid">{% for c in ma.colors %}<div>
+{% if c.image %}<img src="/media/TAI/{{ ma.code }}/01_Anh_goc/{{ c.image }}" loading="lazy">{% endif %}
+<div><b>{{ c.vi }}</b> · {{ c.th }} {% if c.main %}<span class="tag cho_duyet">chính</span>{% endif %}</div>
+<div class="muted">{{ by.get(c.slug, [])|length }} video thô</div></div>{% endfor %}</div>
+{% if unknown %}<p class="flash mt">Có {{ unknown|length }} video tên không đúng mẫu &lt;Màu&gt;__&lt;số&gt;.mp4: {{ unknown|join(', ') }}</p>{% endif %}</div>
+
+<div class="card"><h2>Bước 1 · Gửi việc cho Muse {% if done %}<span class="tag da_duyet">Muse đã báo XONG</span>{% endif %}</h2>
+<p>Chép câu lệnh dưới đây dán vào Muse (một câu là làm hết các mã đang chờ):</p>
+<div class="cmd" id="cmd">{{ muse_cmd }}</div><p><button class="btn sm sec" onclick="copyText('cmd')">Chép câu lệnh</button></p>
+<details><summary>Xem phiếu việc của mã này</summary><pre id="ticket">{{ ticket }}</pre></details></div>
+
+<div class="card"><h2>Bước 2 · Dựng video</h2>
+<p class="muted">Web tự dựng khi Muse làm xong. Muốn dựng ngay, hoặc dựng lại sau khi thêm hay đổi video thô, thì bấm nút dưới.</p>
+<form method="post" action="/ma/{{ ma.code }}/dung"><button class="btn">{{ 'Dựng lại' if ma.finals else 'Dựng ngay' }} {{ ma.n_video }} video</button>
+{% if state.busy == ma.code %}<span class="tag dang_dung">Đang dựng…</span>{% endif %}</form></div>
+
+{% if ma.finals %}<form method="post" action="/ma/{{ ma.code }}/duyet">
+<div class="card"><h2>Bước 3 · Duyệt video <span class="hint">– tích video đạt</span></h2><div class="vgrid">
+{% for f in ma.finals %}<label class="pick"><input type="checkbox" name="ok" value="{{ f }}" {{ 'checked' if f in ma.approved }}>
+<video src="/media/TAI/{{ ma.code }}/04_Video_final/{{ f }}?v={{ ma.updated }}" controls preload="metadata"></video><div class="name">{{ f }}</div></label>{% endfor %}</div></div>
+<div class="card"><h2>Content tiếng Thái <span class="hint">– sửa thoải mái trước khi lưu</span></h2>
+{% for c in ma.contents %}<label>Content {{ loop.index }}</label><textarea name="content" rows="6">{{ c }}</textarea>{% else %}
+<p class="muted">Chưa có content. Nhập API key Claude ở trang Cài đặt để AI tự viết, hoặc gõ tay dưới đây.</p><textarea name="content" rows="6"></textarea>{% endfor %}
+<p class="mt"><button class="btn">Lưu duyệt & đưa vào danh sách lên camp</button></p></div></form>{% endif %}
+
+<div class="card"><h2>Thông tin sản phẩm</h2><pre>{{ ma.info or '(trống)' }}</pre><p class="muted">Tạo lúc {{ ma.created }} · cập nhật {{ ma.updated }}</p></div>
+{% endblock %}

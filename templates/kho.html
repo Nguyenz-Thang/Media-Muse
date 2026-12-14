@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Kho{% endblock %}{% block body %}
+<h1>Kho phôi, nhạc & prompt</h1>
+<form method="post" enctype="multipart/form-data">
+<div class="card"><h2>Phôi ({{ phoi|length }}) <span class="hint">– ảnh người mẫu hoặc bối cảnh để Muse thay áo vào</span></h2>
+<div class="grid">{% for p in phoi %}<div><img src="/media/_Kho_Phoi/{{ p }}" loading="lazy"><div class="muted" style="font-size:12px">{{ p }}</div></div>{% endfor %}</div>
+<label>Thêm phôi</label><input type="file" name="phoi" accept="image/*" multiple></div>
+<div class="card"><h2>Nhạc nền ({{ nhac|length }})</h2>{% for n in nhac %}<div>🎵 {{ n }}</div>{% else %}<p class="muted">Chưa có nhạc</p>{% endfor %}
+<label>Thêm nhạc <span class="hint">(mp3, m4a, wav)</span></label><input type="file" name="nhac" accept="audio/*" multiple></div>
+<div class="card"><h2>Prompt dùng chung</h2>
+<label>Prompt thay áo vào phôi</label><textarea name="prompt_thay_phoi.txt" rows="4">{{ prompts['prompt_thay_phoi.txt'] }}</textarea>
+<label>Prompt tạo video</label><textarea name="prompt_video.txt" rows="5">{{ prompts['prompt_video.txt'] }}</textarea>
+<label>Content mẫu đã ra đơn <span class="hint">– AI học giọng văn từ đây, mỗi bài cách nhau một dòng ===</span></label><textarea name="content_mau.txt" rows="8">{{ prompts['content_mau.txt'] }}</textarea></div>
+<button class="btn">Lưu kho</button></form>{% endblock %}

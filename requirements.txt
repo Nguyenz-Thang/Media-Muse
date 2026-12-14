@@ -1,0 +1,5 @@
+flask>=3.0
+pillow>=10.0
+anthropic>=2.20
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.2

@@ -1,0 +1,11 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Trợ lý Ads{% endblock %} · Trợ lý Ads</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><nav><span class="brand">👚 Trợ lý Ads Thái</span>
+{% set p = request.path %}
+<a href="/" class="{{ 'on' if p == '/' }}">Tổng quan</a>
+<a href="/tai/moi" class="{{ 'on' if p.startswith('/tai') }}">+ Mã tái</a>
+<a href="/kho" class="{{ 'on' if p.startswith('/kho') }}">Kho phôi & prompt</a>
+<a href="/cai-dat" class="{{ 'on' if p.startswith('/cai-dat') }}">Cài đặt</a></nav>
+<main>{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}{% block body %}{% endblock %}</main>
+<script>function copyText(id){const t=document.getElementById(id).innerText;navigator.clipboard.writeText(t);alert('Đã chép, giờ dán vào Muse')}</script>
+</body></html>
