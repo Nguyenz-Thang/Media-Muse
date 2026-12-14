@@ -30,6 +30,8 @@ Lúc đầu web lưu dữ liệu vào thư mục `du_lieu_thu` trên máy, để
 6. Mở web, vào **Cài đặt**, chọn Nơi lưu trữ là **Google Drive**, rồi bấm **Lưu**.
    - Trình duyệt sẽ mở trang Google. Chọn tài khoản rồi bấm **Cho phép**.
    - Nếu Google báo "app chưa được xác minh": bấm **Nâng cao → Đi tới ads-tool**. Đây là app của chính anh nên không sao.
+7. **Tránh phải đăng nhập lại mỗi tuần:** ở chế độ "Testing", Google tự hủy quyền sau 7 ngày. Vào **Google Auth Platform → Audience**, bấm **Publish app** để chuyển sang **In production**. App vẫn chỉ mình anh dùng, Google không bắt xác minh.
+   - Nếu web báo lỗi Drive kiểu `invalid_grant` / `Token has been expired`: xóa file `token.json` trong thư mục dự án, chạy lại web, rồi chọn lại Google Drive trong Cài đặt để đăng nhập lại.
 
 Sau bước này, trên Drive sẽ có thư mục `ADS-AO-THAI` với đầy đủ thư mục con.
 **Lưu ý:** Muse cũng cần được kết nối vào đúng tài khoản Google này.
