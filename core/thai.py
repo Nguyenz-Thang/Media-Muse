@@ -26,6 +26,13 @@ def slug(text):
     return re.sub(r"[^A-Za-z0-9]+", "_", t).strip("_")
 
 
+def code_slug(text):
+    """Mã sản phẩm: bỏ dấu, giữ chữ, số, gạch ngang. 'la-553 ' -> 'LA-553'."""
+    t = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^A-Za-z0-9-]+", "_", t.strip()).strip("-_").upper()
+
+
 def color_th(vi):
     """Tên màu tiếng Việt -> tiếng Thái. Nếu anh gõ sẵn tiếng Thái thì giữ nguyên."""
     if re.search("[\u0E00-\u0E7F]", vi):

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}{{ dot.id }}{% endblock %}{% block body %}
+<h1>Đợt thiết kế {{ dot.id }} <span class="muted" style="font-size:15px">{{ dot.ten if dot.ten != dot.id }}</span></h1>
+<div class="row"><div class="card" style="flex:0 0 220px"><h2>Áo gốc</h2><img src="/media/THIET_KE/{{ dot.id }}/{{ dot.goc }}" style="width:100%;border-radius:8px"></div>
+<div class="card" style="flex:1"><h2>Gửi việc cho Muse {% if not missing %}<span class="tag da_duyet">Muse đã trả đủ mẫu</span>{% endif %}</h2>
+<div class="cmd" id="cmd">{{ muse_cmd }}</div><p><button class="btn sm sec" onclick="copyText('cmd')">Chép câu lệnh</button></p>
+<p class="muted">Muse đã trả {{ res|length }}/{{ dot.variants|length }} mẫu. Tải lại trang để cập nhật.</p>
+<details><summary>Các mẫu đã yêu cầu ({{ dot.variants|length }})</summary><table>{% for v in dot.variants %}<tr><td>{{ v.so }}</td><td><b>{{ v.ten }}</b><br><span class="muted">{{ v.nguon }}</span></td><td class="muted" style="font-size:13px">{{ v.prompt }}</td></tr>{% endfor %}</table></details>
+<details><summary>Xem phiếu việc</summary><pre>{{ ticket }}</pre></details></div></div>
+
+{% if res %}<form method="post" action="/test/dot/{{ dot.id }}/ra-ma">
+<div class="card"><h2>Chọn mẫu ra mã <span class="hint">– tích các mẫu ưng (hợp mắt, chi tiết lạ, chi tiết đang win)</span></h2>
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))">{% for r in res %}{% set done = dot.chosen.get(r.file) %}
+<div class="pick" style="{{ 'opacity:.55' if done }}"><label style="margin:0;cursor:pointer">{% if not done %}<input type="checkbox" name="pick" value="{{ r.file }}">{% endif %}
+<img src="/media/THIET_KE/{{ dot.id }}/Ket_qua/{{ r.file }}" loading="lazy" style="aspect-ratio:9/16"></label>
+<div class="name"><b>{{ r.variant.so if r.variant else '?' }}</b> · {{ r.variant.ten if r.variant else r.file }}</div>
+{% if done %}<div><span class="tag da_duyet">Đã ra mã <a href="/ma/{{ done }}">{{ done }}</a></span></div>
+{% else %}<input type="text" name="code_{{ r.file }}" value="{{ codes[r.file] }}" style="margin-top:4px;padding:5px 8px" title="Mã">
+<input type="text" name="color_{{ r.file }}" value="{{ dot.color }}" style="margin-top:4px;padding:5px 8px" title="Màu">{% endif %}</div>{% endfor %}</div></div>
+<div class="card"><h2>Tạo video cho các mẫu đã chọn</h2>
+<label style="font-weight:400"><input type="radio" name="cach" value="video" checked> Tạo video luôn từ ảnh thiết kế</label>
+<label style="font-weight:400"><input type="radio" name="cach" value="phoi"> Thay vào phôi khác rồi mới tạo video (chọn phôi bên dưới)</label>
+{% if phoi %}<div class="grid mt">{% for p in phoi %}<label class="pick"><input type="checkbox" name="phoi" value="{{ p }}"><img src="/media/_Kho_Phoi/{{ p }}" loading="lazy"><div class="name">{{ p }}</div></label>{% endfor %}</div>
+{% else %}<p class="muted">Kho phôi trống, thêm ở <a href="/kho">Kho phôi & prompt</a>.</p>{% endif %}
+<div class="row"><div><label>Số video mỗi mã</label><input type="number" name="n_video" value="1" min="1" max="5"></div>
+<div><label>Âm thanh</label><select name="audio"><option value="auto">Tự động (có tiếng Thái thì giữ, không thì thêm nhạc)</option><option value="goc">Giữ tiếng gốc</option><option value="nhac">Dùng nhạc trong kho</option></select></div></div>
+<p class="mt"><button class="btn">Ra mã các mẫu đã tích</button></p></div></form>
+{% else %}<div class="card"><p class="muted">Muse chưa trả mẫu nào. Gửi câu lệnh ở trên cho Muse, khi có ảnh trong thư mục THIET_KE/{{ dot.id }}/Ket_qua thì mẫu sẽ hiện ở đây.</p></div>{% endif %}
+{% if missing and res %}<p class="muted">Chưa có: {% for v in missing %}{{ v.so }} {% endfor %}</p>{% endif %}
+{% endblock %}

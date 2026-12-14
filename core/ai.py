@@ -39,3 +39,54 @@ def write_contents(api_key, info, colors, n=5, examples=""):
 
 def has_key(api_key):
     return bool(api_key or os.environ.get("ANTHROPIC_API_KEY"))
+
+
+IDEA_SYSTEM = """Bạn là nhà thiết kế áo nữ cho thị trường Thái Lan, khách 35-55 tuổi, thích áo lịch sự, nữ tính,
+dễ mặc, che khuyết điểm. Nhiệm vụ: nhìn ảnh áo gốc và đề xuất các biến thể thiết kế MỚI LẠ nhưng dễ bán,
+giữ nguyên chất vải và họa tiết của áo gốc, chỉ thay đổi chi tiết (cổ, cúc, tay áo, thêm họa tiết nhỏ, dáng...).
+Ưu tiên các chi tiết đang win nếu được cung cấp, nhưng phối theo cách khác nhau. Viết bằng tiếng Việt."""
+
+
+def suggest_designs(api_key, image_bytes, media_type, n, library="", extra=""):
+    """AI xem ảnh áo gốc, trả về n ý tưởng: [{ten, mo_ta}]."""
+    import base64
+    import json
+
+    client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
+    text = (f"Đề xuất đúng {n} biến thể thiết kế khác nhau cho chiếc áo trong ảnh.\n"
+            "Mỗi biến thể: 'ten' là tên ngắn (≤6 từ), 'mo_ta' là mô tả cụ thể những gì thay đổi "
+            "để AI vẽ ảnh làm theo được (1-2 câu, nói rõ vị trí, kiểu dáng, kích thước chi tiết).")
+    if library:
+        text += f"\n\nThư viện chi tiết của shop (dòng có ⭐ là chi tiết đang bán tốt):\n{library}"
+    if extra:
+        text += f"\n\nYêu cầu thêm: {extra}"
+    resp = client.beta.messages.create(
+        model=MODEL,
+        max_tokens=16000,
+        system=IDEA_SYSTEM,
+        output_config={
+            "effort": "medium",
+            "format": {
+                "type": "json_schema",
+                "schema": {
+                    "type": "object",
+                    "properties": {"y_tuong": {"type": "array", "items": {
+                        "type": "object",
+                        "properties": {"ten": {"type": "string"}, "mo_ta": {"type": "string"}},
+                        "required": ["ten", "mo_ta"], "additionalProperties": False}}},
+                    "required": ["y_tuong"], "additionalProperties": False,
+                },
+            },
+        },
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        messages=[{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": media_type,
+                                         "data": base64.standard_b64encode(image_bytes).decode()}},
+            {"type": "text", "text": text},
+        ]}],
+    )
+    if resp.stop_reason == "refusal":
+        raise RuntimeError("AI từ chối gợi ý cho ảnh này")
+    data = json.loads(next(b.text for b in resp.content if b.type == "text"))
+    return data["y_tuong"][:n]

@@ -6,9 +6,10 @@ import random
 import threading
 
 from . import ai, editor
-from .thai import color_th, slug
+from .thai import code_slug, color_th, slug
 
-TAI = "TAI"
+TAI, TEST, THIET_KE = "TAI", "TEST", "THIET_KE"
+LOAI_TEN = {"TAI": "mã tái", "TEST": "mã test"}
 KHO_PHOI, KHO_PROMPT, KHO_NHAC, VIEC = "_Kho_Phoi", "_Kho_Prompt", "_Kho_Nhac", "_Viec_cho_Muse"
 GOC, PHOI, THO, FINAL = "01_Anh_goc", "02_Anh_thay_phoi", "03_Video_tho", "04_Video_final"
 INDEX = "_index.json"
@@ -47,7 +48,7 @@ def now():
 
 
 def init_structure(store):
-    for p in ([TAI], [KHO_PHOI], [KHO_PROMPT], [KHO_NHAC], [VIEC]):
+    for p in ([TAI], [TEST], [THIET_KE], [KHO_PHOI], [KHO_PROMPT], [KHO_NHAC], [VIEC]):
         store.ensure(p)
     for name, text in DEFAULT_PROMPTS.items():
         if store.read_text([KHO_PROMPT, name]) is None:
@@ -58,9 +59,18 @@ def load_index(store):
     return json.loads(store.read_text([INDEX], "{}") or "{}")
 
 
+def base(ma):
+    """Thư mục của mã: ["TAI", code] hoặc ["TEST", code]."""
+    return [ma.get("loai", TAI), ma["code"]]
+
+
 def load_ma(store, code):
-    t = store.read_text([TAI, code, "ma.json"])
-    return json.loads(t) if t else None
+    loai = (load_index(store).get(code) or {}).get("loai")
+    for l in ([loai] if loai else []) + [TAI, TEST]:
+        t = store.read_text([l, code, "ma.json"])
+        if t:
+            return json.loads(t)
+    return None
 
 
 _LOCK = threading.Lock()
@@ -73,7 +83,7 @@ def save_ma(store, ma):
 
 def _save_ma(store, ma):
     ma["updated"] = now()
-    store.write_text([TAI, ma["code"], "ma.json"], json.dumps(ma, ensure_ascii=False, indent=2))
+    store.write_text(base(ma) + ["ma.json"], json.dumps(ma, ensure_ascii=False, indent=2))
     idx = load_index(store)
     idx[ma["code"]] = {k: ma.get(k) for k in ("code", "loai", "status", "created", "updated", "n_video",
                                               "n_tho", "n_final", "error")}
@@ -91,13 +101,15 @@ def color_of(filename, colors):
 
 
 # ---------- tạo mã & phiếu việc ----------
-def create_ma(store, code, colors, n_video, info, phoi, images, audio="auto"):
+def create_ma(store, code, colors, n_video, info, phoi, images, audio="auto", loai=TAI, extra=None):
     """colors: list tên màu (màu đầu tiên = màu chính). images: {tên màu: (tên file, bytes)}."""
-    code = slug(code).upper()
+    code = code_slug(code)
+    if not code:
+        raise ValueError("Mã không hợp lệ")
     if load_ma(store, code):
         raise ValueError(f"Mã {code} đã có rồi")
     for sub in (GOC, PHOI, THO, FINAL):
-        store.ensure([TAI, code, sub])
+        store.ensure([loai, code, sub])
     cols = []
     for i, vi in enumerate(colors):
         c = {"vi": vi, "th": color_th(vi), "slug": slug(vi), "main": i == 0, "image": None}
@@ -105,11 +117,12 @@ def create_ma(store, code, colors, n_video, info, phoi, images, audio="auto"):
             fname, data = images[vi]
             ext = os.path.splitext(fname)[1].lower() or ".jpg"
             c["image"] = c["slug"] + ext
-            store.upload_bytes(data, [TAI, code, GOC], c["image"])
+            store.upload_bytes(data, [loai, code, GOC], c["image"])
         cols.append(c)
-    ma = {"code": code, "loai": "TAI", "colors": cols, "n_video": int(n_video), "info": info,
+    ma = {"code": code, "loai": loai, "colors": cols, "n_video": int(n_video), "info": info,
           "phoi": phoi, "audio": audio, "status": "cho_muse", "created": now(),
           "n_tho": 0, "n_final": 0, "finals": [], "approved": [], "contents": []}
+    ma.update(extra or {})
     ma["ticket"] = write_ticket(store, ma)
     save_ma(store, ma)
     return ma
@@ -123,9 +136,9 @@ def write_ticket(store, ma):
     p_video = store.read_text([KHO_PROMPT, "prompt_video.txt"], DEFAULT_PROMPTS["prompt_video.txt"])
     # Mỗi video final dùng 1 clip màu chính khác nhau (nếu đủ), màu phụ chỉ cần 1 clip
     n_main = ma["n_video"] if not others else min(ma["n_video"], max(2, -(-ma["n_video"] // 2)))
-    base = f"{root}/{TAI}/{ma['code']}"
+    base = f"{root}/{ma['loai']}/{ma['code']}"
     lines = [
-        f"PHIẾU VIỆC – MÃ {ma['code']} (mã tái) – tạo lúc {ma['created']}",
+        f"PHIẾU VIỆC – MÃ {ma['code']} ({LOAI_TEN[ma['loai']]}) – tạo lúc {ma['created']}",
         "",
         f"Thư mục làm việc: {base}",
         "",
@@ -168,7 +181,7 @@ def ticket_done(store, ma):
 
 # ---------- dựng video ----------
 def scan(store, ma):
-    vids = [f for f in store.list([TAI, ma["code"], THO], folders=False) if f["name"].lower().endswith(VIDEO_EXT)]
+    vids = [f for f in store.list(base(ma) + [THO], folders=False) if f["name"].lower().endswith(VIDEO_EXT)]
     by = {c["slug"]: [] for c in ma["colors"]}
     unknown = []
     for f in vids:
@@ -210,7 +223,7 @@ def process_ma(store, cfg, code, cache_dir, log, force=False):
         def get(sub, name):
             dest = os.path.join(work, name)
             if not os.path.exists(dest):
-                store.download([TAI, code, sub, name], dest)
+                store.download(base(ma) + [sub, name], dest)
             return dest
 
         clips = {}
@@ -220,7 +233,7 @@ def process_ma(store, cfg, code, cache_dir, log, force=False):
                 p = get(THO, n)
                 d, has_a = editor.probe(ff, p)
                 clips[s].append({"path": p, "dur": d, "audio": has_a})
-        hook = get(GOC, main["image"]) if main.get("image") and store.exists([TAI, code, GOC, main["image"]]) else None
+        hook = get(GOC, main["image"]) if main.get("image") and store.exists(base(ma) + [GOC, main["image"]]) else None
 
         music = [f["name"] for f in store.list([KHO_NHAC], folders=False) if f["name"].lower().endswith(AUDIO_EXT)]
         mdir = os.path.join(cache_dir, "_nhac")
@@ -256,11 +269,12 @@ def process_ma(store, cfg, code, cache_dir, log, force=False):
                 audio = {"mode": "nhac", "bgm": mp}
             spec = {"segments": segs, "transition": editor.TRANSITIONS[v % len(editor.TRANSITIONS)],
                     "trans_dur": 0.4, "badge": f"มี {n_colors} สี" if n_colors > 1 else None,
-                    "sticker": {"icon": icon, "text": text, "to": 4}, "audio": audio}
+                    "sticker": {"icon": icon, "text": text, "to": 4} if ma.get("loai", TAI) == TAI else None,
+                    "audio": audio}
             out = os.path.join(work, f"{code}_v{v+1}.mp4")
             log(f"[{code}] Đang dựng video {v+1}/{ma['n_video']}...")
             editor.render(spec, out, ff)
-            store.upload(out, [TAI, code, FINAL])
+            store.upload(out, base(ma) + [FINAL])
             finals.append(os.path.basename(out))
         ma["finals"] = finals
         ma["n_final"] = len(finals)
@@ -288,7 +302,7 @@ def process_ma(store, cfg, code, cache_dir, log, force=False):
 
 def save_content(store, ma):
     txt = "\n\n".join(f"--- Content {i+1} ---\n{c}" for i, c in enumerate(ma["contents"]))
-    store.write_text([TAI, ma["code"], "content.txt"], txt)
+    store.write_text(base(ma) + ["content.txt"], txt)
 
 
 def check_all(store, cfg, cache_dir, log):
@@ -313,10 +327,10 @@ def approve(store, code, files, contents):
     ma["status"] = "da_duyet" if files else "cho_duyet"
     save_ma(store, ma)
     if files:
-        link = store.link([TAI, code, FINAL])
+        link = store.link(base(ma) + [FINAL])
         old = store.read_text([LEN_CAMP], "") or "ngay,ma,loai,so_video,link_folder,video,content_1\n"
         rows = [r for r in old.splitlines() if not r.split(",")[1:2] == [code]]
         first = (ma["contents"][0] if ma["contents"] else "").replace('"', "'").replace("\n", " ")
-        rows.append(f'{now()},{code},TAI,{len(files)},{link},{"|".join(files)},"{first}"')
+        rows.append(f'{now()},{code},{ma["loai"]},{len(files)},{link},{"|".join(files)},"{first}"')
         store.write_text([LEN_CAMP], "\n".join(rows) + "\n")
     return ma

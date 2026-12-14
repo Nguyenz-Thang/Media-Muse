@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% block title %}{{ ma.code }}{% endblock %}{% block body %}
-<h1>Mã {{ ma.code }} <span class="tag {{ ma.status }}">{{ STATUS.get(ma.status, ma.status) }}</span>
+<h1>Mã {{ ma.code }} <span class="muted" style="font-size:15px">({{ LOAI_TEN[ma.loai] }})</span> <span class="tag {{ ma.status }}">{{ STATUS.get(ma.status, ma.status) }}</span>
 {% if link %}<a class="btn sm sec" href="{{ link }}" target="_blank">Mở thư mục trên Drive</a>{% endif %}</h1>
 {% if ma.error %}<div class="flash">Lỗi lần dựng trước: {{ ma.error }}</div>{% endif %}
 <div class="card"><h2>Màu & ảnh gốc</h2><div class="grid">{% for c in ma.colors %}<div>
-{% if c.image %}<img src="/media/TAI/{{ ma.code }}/01_Anh_goc/{{ c.image }}" loading="lazy">{% endif %}
+{% if c.image %}<img src="/media/{{ ma.loai }}/{{ ma.code }}/01_Anh_goc/{{ c.image }}" loading="lazy">{% endif %}
 <div><b>{{ c.vi }}</b> · {{ c.th }} {% if c.main %}<span class="tag cho_duyet">chính</span>{% endif %}</div>
 <div class="muted">{{ by.get(c.slug, [])|length }} video thô</div></div>{% endfor %}</div>
 {% if unknown %}<p class="flash mt">Có {{ unknown|length }} video tên không đúng mẫu &lt;Màu&gt;__&lt;số&gt;.mp4: {{ unknown|join(', ') }}</p>{% endif %}</div>
@@ -21,11 +21,12 @@
 {% if ma.finals %}<form method="post" action="/ma/{{ ma.code }}/duyet">
 <div class="card"><h2>Bước 3 · Duyệt video <span class="hint">– tích video đạt</span></h2><div class="vgrid">
 {% for f in ma.finals %}<label class="pick"><input type="checkbox" name="ok" value="{{ f }}" {{ 'checked' if f in ma.approved }}>
-<video src="/media/TAI/{{ ma.code }}/04_Video_final/{{ f }}?v={{ ma.updated }}" controls preload="metadata"></video><div class="name">{{ f }}</div></label>{% endfor %}</div></div>
+<video src="/media/{{ ma.loai }}/{{ ma.code }}/04_Video_final/{{ f }}?v={{ ma.updated }}" controls preload="metadata"></video><div class="name">{{ f }}</div></label>{% endfor %}</div></div>
 <div class="card"><h2>Content tiếng Thái <span class="hint">– sửa thoải mái trước khi lưu</span></h2>
 {% for c in ma.contents %}<label>Content {{ loop.index }}</label><textarea name="content" rows="6">{{ c }}</textarea>{% else %}
 <p class="muted">Chưa có content. Nhập API key Claude ở trang Cài đặt để AI tự viết, hoặc gõ tay dưới đây.</p><textarea name="content" rows="6"></textarea>{% endfor %}
 <p class="mt"><button class="btn">Lưu duyệt & đưa vào danh sách lên camp</button></p></div></form>{% endif %}
 
+{% if ma.tu_dot %}<p class="muted">Ra mã từ đợt thiết kế <a href="/test/dot/{{ ma.tu_dot }}">{{ ma.tu_dot }}</a></p>{% endif %}
 <div class="card"><h2>Thông tin sản phẩm</h2><pre>{{ ma.info or '(trống)' }}</pre><p class="muted">Tạo lúc {{ ma.created }} · cập nhật {{ ma.updated }}</p></div>
 {% endblock %}

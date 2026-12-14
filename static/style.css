@@ -18,7 +18,7 @@ textarea{min-height:90px}.row{display:flex;gap:14px;flex-wrap:wrap}.row>*{flex:1
 .grid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#eee}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
 .vgrid video{width:100%;aspect-ratio:9/16;background:#000;border-radius:8px}
-.pick{position:relative;cursor:pointer;display:block}.pick input{position:absolute;top:8px;left:8px;width:22px;height:22px}
+.pick{position:relative;cursor:pointer;display:block}.pick input[type=checkbox]{position:absolute;top:8px;left:8px;width:22px;height:22px}
 .pick .name{font-size:12px;color:#555;margin-top:4px;word-break:break-all}
 pre{font-family:inherit;white-space:pre-wrap;background:#f3f3f6;padding:12px;border-radius:8px;font-size:13px;max-height:420px;overflow:auto}
 .cmd{background:#1d1d24;color:#ffe;padding:12px 14px;border-radius:8px;font-size:14px;line-height:1.5}

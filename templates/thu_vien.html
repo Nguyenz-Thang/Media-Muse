@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Thư viện chi tiết{% endblock %}{% block body %}
+<h1>Thư viện chi tiết thiết kế</h1>
+<div class="row"><form method="post" class="card" style="flex:3">
+<p class="muted" style="margin-top:0">Mỗi nhóm bắt đầu bằng <b>## Tên nhóm</b>. Mỗi dòng là một chi tiết, viết theo dạng <b>Tên ngắn: mô tả để Muse vẽ</b>.<br>
+Thêm <b>⭐</b> ở đầu dòng cho chi tiết <b>đang win</b> (anh hoặc đồng nghiệp chạy tốt). Máy sẽ ưu tiên dùng các chi tiết này gấp 3 lần khi kết hợp.</p>
+<textarea name="lib" style="min-height:560px;font-size:14px;line-height:1.5">{{ text }}</textarea>
+<p class="mt"><button class="btn">Lưu thư viện</button> <button type="button" class="btn sec" onclick="addStar()">Thêm ⭐ vào dòng đang chọn</button></p></form>
+<div class="card" style="flex:2"><h2>Xem nhanh</h2>{% for g, items in lib.items() %}<p style="margin:10px 0 4px"><b>{{ g }}</b> <span class="muted">({{ items|length }})</span></p>
+{% for it in items %}<span class="tag" style="margin:2px;{{ 'background:#fff3cd' if it.win }}">{{ '⭐ ' if it.win }}{{ it.ten }}</span>{% endfor %}{% endfor %}</div></div>
+<script>function addStar(){const t=document.querySelector('textarea[name=lib]');const p=t.selectionStart;const s=t.value.lastIndexOf('\n',p-1)+1;
+if(t.value.substr(s,1)!=='⭐'&&t.value.substr(s,2)!=='##'){t.value=t.value.slice(0,s)+'⭐ '+t.value.slice(s)}t.focus()}</script>
+{% endblock %}

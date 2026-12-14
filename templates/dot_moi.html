@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Đợt thiết kế mới{% endblock %}{% block body %}
+<h1>Đợt thiết kế mẫu test mới</h1>
+<form method="post" enctype="multipart/form-data" onsubmit="this.querySelector('button.btn').innerText='Đang tạo… (AI gợi ý có thể mất 30-60 giây)'">
+<div class="card"><h2>1 · Áo gốc</h2><div class="row">
+<div style="flex:0 0 200px"><img id="pv" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#eee"></div>
+<div><label>Ảnh áo mẫu gốc</label><input type="file" name="goc" accept="image/*" required onchange="pv.src=URL.createObjectURL(this.files[0])">
+<div class="row"><div><label>Tên đợt <span class="hint">(tuỳ chọn)</span></label><input type="text" name="ten" placeholder="VD: Biến thể áo ren LA553"></div>
+<div><label>Màu áo gốc</label><input type="text" name="color" placeholder="VD: Hồng"></div></div>
+<label>Giữ nguyên</label>{% for k, v in keep.items() %}<label style="display:inline-block;font-weight:400;margin-right:16px"><input type="checkbox" name="keep" value="{{ k }}" checked> {{ v }}</label>{% endfor %}
+<label>Thông tin sản phẩm <span class="hint">– chất vải, size, giá… (để AI viết content khi ra mã)</span></label><textarea name="info" rows="3"></textarea></div></div></div>
+
+<div class="card"><h2>2 · Ý tưởng thiết kế</h2>
+<div class="row"><div><label>Số mẫu muốn Muse vẽ</label><input type="number" name="n" value="12" min="1" max="40"></div>
+<div><label>Mỗi mẫu đổi tối đa</label><select name="per"><option value="1">1 chi tiết</option><option value="2" selected>2 chi tiết</option><option value="3">3 chi tiết</option></select></div>
+<div><label>Nguồn ý tưởng (ngoài ý tưởng anh tự gõ)</label><select name="nguon">
+<option value="thu_vien">Máy kết hợp từ các chi tiết đã tích</option>
+<option value="ca_hai" {{ '' if has_ai else 'disabled' }}>Một nửa AI gợi ý, một nửa máy kết hợp</option>
+<option value="ai" {{ '' if has_ai else 'disabled' }}>Toàn bộ AI xem ảnh rồi gợi ý</option></select>
+{% if not has_ai %}<p class="hint">Muốn AI gợi ý thì nhập API key Claude ở trang Cài đặt.</p>{% endif %}</div></div>
+<label>Ý tưởng anh tự nghĩ <span class="hint">– mỗi dòng 1 mẫu, dạng “tên: mô tả”. Các ý này được ưu tiên trước</span></label>
+<textarea name="tu_y" rows="3" placeholder="Cổ V + nơ: cổ chữ V sâu vừa, thắt nơ mảnh cùng vải ở giữa cổ"></textarea>
+<label>Yêu cầu thêm cho mọi mẫu <span class="hint">(tuỳ chọn)</span></label><input type="text" name="extra" placeholder="VD: phong cách sang trọng, hợp mặc đi chùa"></div>
+
+<div class="card"><h2>3 · Chi tiết được phép dùng <span class="hint">– ⭐ là chi tiết đang win · <a href="/test/thu-vien">sửa thư viện</a></span></h2>
+{% for g, items in lib.items() %}{% set gi = loop.index0 %}<p style="margin:12px 0 4px"><label style="display:inline;margin:0"><input type="checkbox" onclick="document.querySelectorAll('.g{{ gi }}').forEach(x=>x.checked=this.checked)"> <b>{{ g }}</b></label></p>
+{% for it in items %}<label style="display:inline-block;font-weight:400;margin:3px 14px 3px 0" title="{{ it.mo_ta }}"><input type="checkbox" class="g{{ gi }}" name="ct_{{ gi }}" value="{{ it.ten }}" {{ 'checked' if it.win }}> {{ '⭐ ' if it.win }}{{ it.ten }}</label>{% endfor %}{% endfor %}</div>
+<button class="btn">Tạo đợt thiết kế & phiếu cho Muse</button></form>{% endblock %}

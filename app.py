@@ -10,6 +10,8 @@ import webbrowser
 
 from flask import Flask, abort, flash, redirect, render_template, request, send_file, url_for
 
+from core import ai
+from core import design as ds
 from core import pipeline as pl
 from core.store import make_store
 from core.thai import color_th
@@ -22,7 +24,7 @@ DEFAULT_CFG = {"storage": "local", "drive_root": "ADS-AO-THAI", "local_root": "d
 
 app = Flask(__name__)
 app.secret_key = "ads-tool-local"
-app.jinja_env.globals.update(STATUS=pl.STATUS)
+app.jinja_env.globals.update(STATUS=pl.STATUS, STATUS_TK=ds.STATUS_TK, LOAI_TEN=pl.LOAI_TEN)
 
 LOG = collections.deque(maxlen=200)
 JOBS = queue.Queue()
@@ -56,6 +58,7 @@ def worker():
         try:
             if kind == "check":
                 STATE["last_check"] = dt.datetime.now().strftime("%H:%M")
+                ds.check_all(store(), log)
                 n = pl.check_all(store(), STATE["cfg"], CACHE, log)
                 if arg:  # bấm tay thì báo kết quả
                     log(f"Kiểm tra xong, dựng {n} mã")
@@ -211,6 +214,111 @@ def cai_dat():
     masked = ("••••" + cfg["anthropic_api_key"][-4:]) if cfg.get("anthropic_api_key") else ""
     return render_template("cai_dat.html", cfg=cfg, masked=masked,
                            has_cred=os.path.exists(os.path.join(BASE, "credentials.json")))
+
+
+# ---------- thiết kế mã test ----------
+@app.route("/test")
+def test_home():
+    s = store()
+    dots = sorted(ds.load_index(s).values(), key=lambda r: r.get("created") or "", reverse=True)
+    mas = sorted([r for r in pl.load_index(s).values() if r.get("loai") == pl.TEST],
+                 key=lambda r: r.get("created") or "", reverse=True)
+    return render_template("test.html", dots=dots, mas=mas, muse_cmd=pl.muse_command(s))
+
+
+@app.route("/test/thu-vien", methods=["GET", "POST"])
+def thu_vien():
+    s = store()
+    if request.method == "POST":
+        s.write_text([pl.KHO_PROMPT, ds.THU_VIEN], request.form.get("lib", ""))
+        flash("Đã lưu thư viện chi tiết")
+        return redirect(url_for("thu_vien"))
+    text = ds.lib_text(s)
+    return render_template("thu_vien.html", text=text, lib=ds.parse_lib(text))
+
+
+@app.route("/test/dot/moi", methods=["GET", "POST"])
+def dot_moi():
+    s = store()
+    text = ds.lib_text(s)
+    lib = ds.parse_lib(text)
+    has_ai = ai.has_key(STATE["cfg"].get("anthropic_api_key"))
+    if request.method == "GET":
+        return render_template("dot_moi.html", lib=lib, has_ai=has_ai, keep=ds.GIU_NGUYEN)
+    f = request.form
+    up = request.files.get("goc")
+    if not up or not up.filename:
+        flash("Cần tải lên ảnh áo mẫu gốc")
+        return redirect(url_for("dot_moi"))
+    img = (up.filename, up.read())
+    n = max(1, min(40, int(f.get("n") or 12)))
+    variants = []
+    # 1) Ý tưởng anh tự gõ: mỗi dòng "tên: mô tả"
+    for line in f.get("tu_y", "").splitlines():
+        if line.strip():
+            ten, _, mo_ta = line.partition(":")
+            variants.append({"ten": ten.strip()[:60], "mo_ta": (mo_ta or ten).strip(), "nguon": "Anh"})
+    con_lai = max(0, n - len(variants))
+    nguon = f.get("nguon", "thu_vien")
+    n_ai = con_lai if nguon == "ai" else (con_lai // 2 if nguon == "ca_hai" else 0)
+    if n_ai and has_ai:
+        try:
+            mt = up.mimetype if up.mimetype in ("image/jpeg", "image/png", "image/webp", "image/gif") else "image/jpeg"
+            for it in ai.suggest_designs(STATE["cfg"].get("anthropic_api_key"), img[1], mt, n_ai, text, f.get("extra", "")):
+                variants.append({"ten": it["ten"], "mo_ta": it["mo_ta"], "nguon": "AI"})
+        except Exception as e:  # noqa: BLE001
+            flash(f"AI chưa gợi ý được ({e}), máy sẽ kết hợp từ thư viện thay thế")
+    chosen = {g: f.getlist("ct_" + str(i)) for i, g in enumerate(lib)}
+    for v in ds.combos(lib, chosen, n - len(variants), int(f.get("per") or 2)):
+        v["nguon"] = "Thư viện"
+        variants.append(v)
+    if not variants:
+        flash("Chưa có biến thể nào: hãy tích ít nhất 1 chi tiết, gõ ý tưởng, hoặc dùng AI gợi ý")
+        return redirect(url_for("dot_moi"))
+    dot = ds.create_dot(s, f.get("ten", "").strip(), img, f.getlist("keep"), variants,
+                        f.get("extra", "").strip(), f.get("info", "").strip(), f.get("color", "").strip())
+    log(f"[{dot['id']}] Tạo đợt thiết kế {len(variants)} mẫu, phiếu việc đã gửi vào {pl.VIEC}")
+    flash(f"Đã tạo đợt thiết kế {len(variants)} mẫu. Giờ gửi câu lệnh cho Muse.")
+    return redirect(url_for("dot_view", dot_id=dot["id"]))
+
+
+@app.route("/test/dot/<dot_id>")
+def dot_view(dot_id):
+    s = store()
+    dot = ds.load_dot(s, dot_id)
+    if not dot:
+        abort(404)
+    ds.refresh(s, dot)
+    res = ds.results(s, dot)
+    todo = [r["file"] for r in res if r["file"] not in dot.get("chosen", {})]
+    codes = dict(zip(todo, ds.suggest_codes(s, len(todo))))
+    phoi = [f["name"] for f in s.list([pl.KHO_PHOI], folders=False) if f["name"].lower().endswith(pl.IMG_EXT)]
+    ticket = s.read_text([pl.VIEC, dot["ticket"]]) or s.read_text([pl.VIEC, "XONG_" + dot["ticket"]])
+    returned = {r["file"] for r in res}
+    missing = [v for v in dot["variants"] if v["file"] not in returned]
+    return render_template("dot.html", dot=dot, res=res, codes=codes, phoi=phoi, ticket=ticket,
+                           missing=missing, muse_cmd=pl.muse_command(s))
+
+
+@app.route("/test/dot/<dot_id>/ra-ma", methods=["POST"])
+def dot_ra_ma(dot_id):
+    s = store()
+    dot = ds.load_dot(s, dot_id)
+    f = request.form
+    picks = [(fn, f.get("code_" + fn, "").strip(), f.get("color_" + fn, "").strip()) for fn in f.getlist("pick")]
+    picks = [p for p in picks if p[1]]
+    if not picks:
+        flash("Chưa chọn mẫu nào (tích ô ở góc ảnh và điền mã)")
+        return redirect(url_for("dot_view", dot_id=dot_id))
+    phoi = f.getlist("phoi") if f.get("cach") == "phoi" else []
+    made, errors = ds.ra_ma(s, dot, picks, phoi, int(f.get("n_video") or 1), f.get("audio", "auto"))
+    for e in errors:
+        flash("Không ra được mã – " + e)
+    if not made:
+        return redirect(url_for("dot_view", dot_id=dot_id))
+    log(f"[{dot_id}] Ra {len(made)} mã test: {', '.join(made)}")
+    flash(f"Đã ra {len(made)} mã test: {', '.join(made)}. Gửi câu lệnh cho Muse để tạo video.")
+    return redirect(url_for("test_home"))
 
 
 def main():

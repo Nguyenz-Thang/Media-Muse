@@ -1,7 +1,9 @@
 # Trợ lý Ads Thái – Hướng dẫn
 
-Web chạy trên máy tính của anh, dùng để điều phối công việc mã tái:
-**tạo mã → phiếu việc cho Muse → web tự dựng video → AI viết content → anh duyệt → danh sách lên camp.**
+Web chạy trên máy tính của anh, dùng để điều phối 2 luồng việc hằng ngày:
+
+- **Mã tái:** tạo mã → phiếu việc cho Muse → web tự dựng video nhiều màu → AI viết content → anh duyệt.
+- **Mã test:** đợt thiết kế (máy kết hợp chi tiết / AI gợi ý) → Muse vẽ mẫu → anh chọn mẫu ra mã → Muse tạo video → web chuẩn hóa video, thêm nhạc nếu thiếu → anh duyệt.
 
 ---
 
@@ -62,7 +64,31 @@ Phí tính theo lượt dùng, mỗi mã chỉ tốn khoảng vài trăm đồng
    - Xem video, tích các video đạt, sửa content nếu cần.
    - Bấm **Lưu duyệt**. Mã sẽ được ghi vào file `_Danh_sach_len_camp.csv` trên Drive.
 
-## 5. Cấu trúc thư mục trên Drive
+## 5. Thiết kế mã test
+
+1. **Thư viện chi tiết** (trang Thiết kế mã test → Thư viện chi tiết):
+   - Danh sách cổ áo, cúc, tay áo, họa tiết, dáng áo. Mỗi dòng viết theo dạng `Tên: mô tả để Muse vẽ`.
+   - Thêm **⭐** ở đầu dòng cho chi tiết đang win (anh hoặc đồng nghiệp chạy tốt). Máy ưu tiên các chi tiết này gấp 3 lần.
+   - Anh tự thêm, sửa, xóa thoải mái, có thể thêm cả nhóm mới (`## Tên nhóm`).
+2. **+ Đợt thiết kế mới:**
+   - Tải ảnh áo gốc, ghi màu áo gốc, tích những gì cần giữ nguyên (chất vải, họa tiết, màu).
+   - Chọn số mẫu muốn ra, ví dụ 12, và nguồn ý tưởng:
+     - **Ý tưởng anh tự gõ:** mỗi dòng 1 mẫu, được dùng trước tiên.
+     - **Máy kết hợp:** lấy từ các chi tiết anh tích, mỗi mẫu đổi 1–3 chi tiết, không trùng nhau.
+     - **AI gợi ý:** AI xem ảnh áo gốc rồi đề xuất ý tưởng. Cần API key Claude.
+   - Bấm **Tạo**. Web soạn phiếu cho Muse, ghi prompt riêng cho từng mẫu và tên file cần lưu.
+3. Gửi câu lệnh cho Muse. Muse vẽ các mẫu rồi lưu vào `THIET_KE/<đợt>/Ket_qua`.
+4. Mở đợt thiết kế:
+   - Các mẫu hiện thành lưới ảnh. **Tích mẫu ưng**, kiểm tra mã gợi ý (dạng `T1412-01`, sửa được) và màu.
+   - Chọn **Tạo video luôn** hoặc **Thay vào phôi** (chọn phôi), rồi bấm **Ra mã**.
+   - Mỗi mẫu thành 1 mã test trong `TEST/<mã>`, kèm phiếu tạo video cho Muse.
+5. Gửi câu lệnh cho Muse lần nữa để tạo video. Khi có video, web tự làm tiếp:
+   - Video có sẵn tiếng Thái thì giữ nguyên tiếng, chỉ chuẩn về khung 9:16.
+   - Video chưa có tiếng thì thêm nhạc từ kho.
+   - AI viết content.
+6. Vào từng mã test để duyệt, giống mã tái.
+
+## 6. Cấu trúc thư mục trên Drive
 
 ```
 ADS-AO-THAI/
@@ -71,12 +97,14 @@ ADS-AO-THAI/
   _Kho_Prompt/        prompt thay phôi, prompt video, content mẫu
   _Viec_cho_Muse/     phiếu việc (Muse làm xong thì đổi tên thành XONG_...)
   _Danh_sach_len_camp.csv
-  TAI/<MÃ>/
+  TAI/<MÃ>/  và  TEST/<MÃ>/
      01_Anh_goc/  02_Anh_thay_phoi/  03_Video_tho/  04_Video_final/
      content.txt  ma.json
+  THIET_KE/<ĐỢT>/
+     Mau_goc.jpg  Ket_qua/  dot.json
 ```
 
-## 6. Gặp lỗi
+## 7. Gặp lỗi
 
 - **"FFmpeg lỗi" hoặc không dựng được:** mở cmd, gõ `ffmpeg -version`. Nếu báo không tìm thấy thì chạy lại `cai_dat.bat`, hoặc ghi đường dẫn đầy đủ tới `ffmpeg.exe` trong trang **Cài đặt**.
 - **Video bị bỏ qua:** tên file không đúng mẫu `<Màu>__<số>.mp4`. Trang chi tiết mã sẽ báo file nào sai tên.

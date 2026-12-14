@@ -4,6 +4,7 @@
 {% set p = request.path %}
 <a href="/" class="{{ 'on' if p == '/' }}">Tổng quan</a>
 <a href="/tai/moi" class="{{ 'on' if p.startswith('/tai') }}">+ Mã tái</a>
+<a href="/test" class="{{ 'on' if p.startswith('/test') }}">Thiết kế mã test</a>
 <a href="/kho" class="{{ 'on' if p.startswith('/kho') }}">Kho phôi & prompt</a>
 <a href="/cai-dat" class="{{ 'on' if p.startswith('/cai-dat') }}">Cài đặt</a></nav>
 <main>{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}{% block body %}{% endblock %}</main>
