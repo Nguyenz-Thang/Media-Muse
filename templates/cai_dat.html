@@ -1,8 +1,11 @@
 {% extends "base.html" %}{% block title %}Cài đặt{% endblock %}{% block body %}
-<h1>Cài đặt</h1><p class="sub">Kết nối lưu trữ, AI và chế độ tự động.</p><form method="post" class="card">
+<h1>Cài đặt</h1><p class="sub">Kết nối lưu trữ, AI và chế độ tự động.</p><form method="post" class="card" enctype="multipart/form-data">
 <label>Nơi lưu trữ</label><select name="storage"><option value="local" {{ 'selected' if cfg.storage=='local' }}>Thư mục trên máy (chạy thử)</option>
 <option value="drive" {{ 'selected' if cfg.storage=='drive' }}>Google Drive {{ '' if has_cred else '(chưa có credentials.json)' }}</option></select>
-<p class="hint">Chọn Google Drive lần đầu, trình duyệt sẽ mở trang đăng nhập Google để anh cho phép. Xem HUONG_DAN.md.</p>
+{% if server %}<p class="hint">Đang chạy trên server: không đăng nhập Google ở đây được. Đăng nhập trên máy tính trước, rồi tải 2 file bên dưới lên (xem DEPLOY.md).</p>
+{% else %}<p class="hint">Chọn Google Drive lần đầu, trình duyệt sẽ mở trang đăng nhập Google để anh cho phép. Xem HUONG_DAN.md.</p>{% endif %}
+<div class="row"><div><label>credentials.json {{ '✓ đã có' if has_cred else '– chưa có' }}</label><input type="file" name="credentials" accept=".json"></div>
+<div><label>token.json {{ '✓ đã có' if has_token else '– chưa có' }}</label><input type="file" name="token" accept=".json"></div></div>
 <label>Tên thư mục gốc trên Drive</label><input type="text" name="drive_root" value="{{ cfg.drive_root }}">
 <label>AI viết content & gợi ý thiết kế</label><select name="ai_provider">
 <option value="openai" {{ 'selected' if cfg.ai_provider != 'anthropic' }}>OpenAI (ChatGPT)</option>
@@ -13,4 +16,9 @@
 <label>Đường dẫn FFmpeg</label><input type="text" name="ffmpeg" value="{{ cfg.ffmpeg }}"><p class="hint">Để “ffmpeg” nếu đã cài bằng winget.</p>
 <label class="chk" style="display:inline-flex"><input type="checkbox" name="auto" {{ 'checked' if cfg.auto }}> Tự kiểm tra Drive và dựng video khi Muse làm xong, mỗi
 <input type="number" name="auto_minutes" value="{{ cfg.auto_minutes }}" min="1" style="width:70px;display:inline-block;padding:5px 8px"> phút</label>
+<label>Mật khẩu đăng nhập web {{ '✓ đã đặt' if has_pw else '– chưa đặt (bắt buộc nếu đưa lên tên miền)' }}</label>
+{% if pw_env %}<p class="hint">Mật khẩu đang đặt bằng biến WEB_PASSWORD trên server, đổi ở đó.</p>{% else %}
+<div class="row"><div><input type="password" name="new_password" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" autocomplete="new-password"></div>
+<div><input type="password" name="new_password2" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password"></div></div>
+<p class="hint">Để trống nếu không đổi.{% if has_pw %} <a href="/dang-xuat">Đăng xuất</a>{% endif %}</p>{% endif %}
 <p class="mt"><button class="btn">Lưu cài đặt</button></p></form>{% endblock %}

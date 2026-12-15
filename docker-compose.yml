@@ -1,0 +1,22 @@
+# Chạy trên VPS: sửa .env (TEN_MIEN, WEB_PASSWORD) rồi: docker compose up -d --build
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      - WEB_PASSWORD=${WEB_PASSWORD:?Chua dat WEB_PASSWORD trong file .env}
+      - COOKIE_SECURE=1
+    volumes:
+      - ./data:/data
+  caddy:  # tự lấy chứng chỉ HTTPS cho tên miền
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      - TEN_MIEN=${TEN_MIEN:?Chua dat TEN_MIEN trong file .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web]
+volumes:
+  caddy_data:

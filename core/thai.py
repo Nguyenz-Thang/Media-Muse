@@ -47,6 +47,7 @@ def _font(size):
         r"C:\Windows\Fonts\LeelaUIb.ttf", r"C:\Windows\Fonts\LeelawUI.ttf", r"C:\Windows\Fonts\tahomabd.ttf",
         "/System/Library/Fonts/Supplemental/Thonburi.ttc", "/System/Library/Fonts/Thonburi.ttc",
         "/usr/share/fonts/truetype/tlwg/Kinnari-Bold.ttf", "/usr/share/fonts/truetype/tlwg/Garuda-Bold.ttf",
+        "/usr/share/fonts/opentype/tlwg/Kinnari-Bold.otf", "/usr/share/fonts/opentype/tlwg/Garuda-Bold.otf",
     ]
     for c in cands:
         if os.path.exists(c):

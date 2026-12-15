@@ -4,11 +4,14 @@ import datetime as dt
 import json
 import os
 import queue
+import secrets
 import threading
 import time
 import webbrowser
 
-from flask import Flask, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, send_file, session, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from core import ai
 from core import design as ds
@@ -17,14 +20,32 @@ from core.store import make_store
 from core.thai import color_th
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-CFG_FILE = os.path.join(BASE, "config.json")
-CACHE = os.path.join(BASE, "cache")
+# Nơi để config, key, token Google, cache. Trên server đặt DATA_DIR=/data để không mất khi cập nhật code.
+DATA = os.path.abspath(os.environ.get("DATA_DIR") or BASE)
+os.makedirs(DATA, exist_ok=True)
+CFG_FILE = os.path.join(DATA, "config.json")
+CACHE = os.path.join(DATA, "cache")
 DEFAULT_CFG = {"storage": "local", "drive_root": "ADS-AO-THAI", "local_root": "du_lieu_thu",
                "ai_provider": "openai", "openai_api_key": "", "openai_model": ai.OPENAI_MODEL,
                "anthropic_api_key": "", "ffmpeg": "ffmpeg", "auto": True, "auto_minutes": 5}
 
+
+
+def _secret_key():
+    """Khóa ký phiên đăng nhập: tạo ngẫu nhiên 1 lần rồi giữ trong file."""
+    f = os.path.join(DATA, ".secret_key")
+    if not os.path.exists(f):
+        with open(f, "w") as fh:
+            fh.write(secrets.token_hex(32))
+    return open(f).read().strip()
+
+
 app = Flask(__name__)
-app.secret_key = "ads-tool-local"
+app.secret_key = _secret_key()
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)  # chạy sau Caddy / Cloudflare
+app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True,
+                  SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
+                  PERMANENT_SESSION_LIFETIME=dt.timedelta(days=30), MAX_CONTENT_LENGTH=200 * 1024 * 1024)
 app.jinja_env.globals.update(STATUS=pl.STATUS, STATUS_TK=ds.STATUS_TK, LOAI_TEN=pl.LOAI_TEN)
 
 LOG = collections.deque(maxlen=200)
@@ -54,9 +75,66 @@ def load_cfg():
     return cfg
 
 
+def save_cfg():
+    with open(CFG_FILE, "w", encoding="utf-8") as f:
+        json.dump(STATE["cfg"], f, ensure_ascii=False, indent=2)
+
+
+# ---------- đăng nhập (bắt buộc khi đưa lên tên miền) ----------
+FAILS = collections.defaultdict(list)  # ip -> các lần sai mật khẩu
+
+
+def has_password():
+    return bool(os.environ.get("WEB_PASSWORD") or (STATE.get("cfg") or {}).get("web_password_hash"))
+
+
+def check_password(pw):
+    env = os.environ.get("WEB_PASSWORD")
+    if env:
+        return secrets.compare_digest(pw.encode(), env.encode())
+    h = (STATE.get("cfg") or {}).get("web_password_hash")
+    return bool(h) and check_password_hash(h, pw)
+
+
+@app.before_request
+def _bat_dang_nhap():
+    if not has_password() or session.get("ok") or request.endpoint in ("dang_nhap", "static"):
+        return None
+    return redirect(url_for("dang_nhap", next=request.full_path.rstrip("?") if request.method == "GET" else "/"))
+
+
+@app.route("/dang-nhap", methods=["GET", "POST"])
+def dang_nhap():
+    if not has_password():
+        return redirect("/")
+    err = None
+    if request.method == "POST":
+        ip, now = request.remote_addr or "?", time.time()
+        FAILS[ip] = [t for t in FAILS[ip] if now - t < 600]
+        if len(FAILS[ip]) >= 5:
+            err = "Sai quá 5 lần. Đợi 10 phút rồi thử lại."
+        elif check_password(request.form.get("password", "")):
+            FAILS.pop(ip, None)
+            session.clear()
+            session["ok"] = True
+            session.permanent = True
+            nxt = request.args.get("next") or "/"
+            return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else "/")
+        else:
+            FAILS[ip].append(now)
+            err = "Sai mật khẩu"
+    return render_template("dang_nhap.html", err=err)
+
+
+@app.route("/dang-xuat")
+def dang_xuat():
+    session.clear()
+    return redirect(url_for("dang_nhap"))
+
+
 def store():
     if STATE["store"] is None:
-        STATE["store"] = make_store(STATE["cfg"], BASE)
+        STATE["store"] = make_store(STATE["cfg"], DATA)
         pl.init_structure(STATE["store"])
     return STATE["store"]
 
@@ -218,7 +296,30 @@ def cai_dat():
             v = f.get(k, "").strip()
             if v and not v.startswith("••"):
                 cfg[k] = v
-        json.dump(cfg, open(CFG_FILE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        for name in ("credentials.json", "token.json"):  # tải file Google lên (dùng khi chạy trên server)
+            up = request.files.get(name.split(".")[0])
+            if up and up.filename:
+                raw = up.read()
+                try:
+                    json.loads(raw)
+                except ValueError:
+                    flash(f"File {name} không hợp lệ")
+                    return redirect(url_for("cai_dat"))
+                with open(os.path.join(DATA, name), "wb") as fh:
+                    fh.write(raw)
+                STATE["store"] = None
+                flash(f"Đã tải lên {name}")
+        pw, pw2 = f.get("new_password", ""), f.get("new_password2", "")
+        if pw or pw2:
+            if pw != pw2:
+                flash("Hai ô mật khẩu không giống nhau, chưa đổi mật khẩu")
+            elif len(pw) < 8:
+                flash("Mật khẩu cần ít nhất 8 ký tự, chưa đổi mật khẩu")
+            else:
+                cfg["web_password_hash"] = generate_password_hash(pw)
+                session["ok"] = True
+                flash("Đã đặt mật khẩu đăng nhập web")
+        save_cfg()
         if (cfg["storage"], cfg["drive_root"]) != old_storage:
             STATE["store"] = None
             try:
@@ -227,13 +328,17 @@ def cai_dat():
             except Exception as e:  # noqa: BLE001
                 cfg["storage"] = "local"
                 STATE["store"] = None
+                save_cfg()
                 flash(f"Không kết nối được Google Drive: {e}")
                 return redirect(url_for("cai_dat"))
         flash("Đã lưu cài đặt")
         return redirect(url_for("cai_dat"))
     mask = lambda k: ("••••" + cfg[k][-4:]) if cfg.get(k) else ""  # noqa: E731
     return render_template("cai_dat.html", cfg=cfg, masked=mask("anthropic_api_key"), masked_oa=mask("openai_api_key"),
-                           has_cred=os.path.exists(os.path.join(BASE, "credentials.json")))
+                           has_cred=os.path.exists(os.path.join(DATA, "credentials.json")),
+                           has_token=os.path.exists(os.path.join(DATA, "token.json")),
+                           has_pw=has_password(), pw_env=bool(os.environ.get("WEB_PASSWORD")),
+                           server=bool(os.environ.get("SERVER")))
 
 
 # ---------- thiết kế mã test ----------
@@ -365,13 +470,27 @@ def main():
     os.makedirs(CACHE, exist_ok=True)
     import shutil
     shutil.rmtree(os.path.join(CACHE, "_xem"), ignore_errors=True)  # xóa ảnh xem trước cũ (có thể bị lỗi)
-    store()
+    try:
+        store()
+    except Exception as e:  # noqa: BLE001  (vd. server chưa có token Google) -> tạm dùng thư mục, vào Cài đặt sửa
+        log(f"Không kết nối được Google Drive: {e}. Tạm dùng thư mục trên máy.")
+        STATE["cfg"]["storage"] = "local"
+        STATE["store"] = None
+        store()
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=auto_loop, daemon=True).start()
+    host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", 5000))
+    if host not in ("127.0.0.1", "localhost") and not has_password():
+        raise SystemExit("Đang mở web ra ngoài (HOST=%s) mà chưa có mật khẩu. Đặt biến WEB_PASSWORD rồi chạy lại." % host)
+    if os.environ.get("SERVER"):  # chạy trên server: dùng waitress, không mở trình duyệt
+        from waitress import serve
+        log(f"Web chạy tại {host}:{port} (dữ liệu: {DATA})")
+        serve(app, host=host, port=port, threads=8)
+        return
     if not os.environ.get("NO_BROWSER"):
         threading.Timer(1.5, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
-    app.run(host="127.0.0.1", port=port, debug=False, threaded=True)
+    app.run(host=host, port=port, debug=False, threaded=True)
 
 
 if __name__ == "__main__":

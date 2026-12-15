@@ -114,3 +114,7 @@ ADS-AO-THAI/
 - **"FFmpeg lỗi" hoặc không dựng được:** mở cmd, gõ `ffmpeg -version`. Nếu báo không tìm thấy thì chạy lại `cai_dat.bat`, hoặc ghi đường dẫn đầy đủ tới `ffmpeg.exe` trong trang **Cài đặt**.
 - **Video bị bỏ qua:** tên file không đúng mẫu `<Màu>__<số>.mp4`. Trang chi tiết mã sẽ báo file nào sai tên.
 - Các lỗi khác hiện trong **Nhật ký** ở trang Tổng quan và trong cửa sổ đen của `chay_web.bat`.
+
+## 8. Đưa lên tên miền riêng
+
+Đặt mật khẩu trong **Cài đặt** trước, rồi làm theo [DEPLOY.md](DEPLOY.md). Có 2 cách: Cloudflare Tunnel (web vẫn chạy trên máy anh) hoặc thuê VPS (chạy 24/24).

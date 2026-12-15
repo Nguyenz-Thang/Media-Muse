@@ -155,3 +155,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--muted);padding:4px 0}
 
 @media (max-width:860px){.app{flex-direction:column}.side{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
   .side .foot,.nav-t{display:none}.logo{padding:4px 10px}main{padding:20px 16px}}
+
+/* ---- trang đăng nhập ---- */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login form{width:100%;max-width:360px}
+.login .logo{padding:0 0 18px}

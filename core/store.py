@@ -252,6 +252,9 @@ def drive_service(base_dir):
         else:
             if not os.path.exists(cred_file):
                 raise RuntimeError("Chưa có file credentials.json (xem HUONG_DAN.md, mục Kết nối Google Drive)")
+            if os.environ.get("SERVER"):  # server không có trình duyệt để đăng nhập Google
+                raise RuntimeError("Server chưa có token.json còn hạn. Đăng nhập Google trên máy tính trước, "
+                                   "rồi vào Cài đặt tải lên credentials.json và token.json (xem DEPLOY.md)")
             creds = InstalledAppFlow.from_client_secrets_file(cred_file, SCOPES).run_local_server(port=0)
         with open(token_file, "w") as f:
             f.write(creds.to_json())

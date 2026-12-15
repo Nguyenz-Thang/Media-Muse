@@ -1,0 +1,13 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng nhập · Trợ lý Ads Thái</title><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><div class="login">
+<form method="post" class="card">
+  <div class="logo"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+    <div><b>Trợ lý Ads Thái</b><small>media · muse · ai</small></div></div>
+  {% if err %}<div class="flash">{{ err }}</div>{% endif %}
+  <label>Mật khẩu</label><input type="password" name="password" autofocus autocomplete="current-password" required>
+  <p class="mt"><button class="btn" style="width:100%">Đăng nhập</button></p>
+</form></div></body></html>

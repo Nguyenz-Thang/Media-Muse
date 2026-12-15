@@ -5,3 +5,4 @@ mã tái (tự dựng video nhiều màu) và mã test (thiết kế mẫu mới
 
 - Cài đặt và sử dụng: xem [HUONG_DAN.md](HUONG_DAN.md)
 - Windows: chạy `cai_dat.bat` một lần, sau đó `chay_web.bat`
+- Đưa lên tên miền riêng (có mật khẩu, HTTPS): xem [DEPLOY.md](DEPLOY.md)
