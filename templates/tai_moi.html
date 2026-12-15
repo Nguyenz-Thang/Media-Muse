@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}Tạo mã tái{% endblock %}{% block body %}
-<h1>Tạo mã tái</h1>
+<h1>Tạo mã tái</h1><p class="sub">Mẫu đã bán tốt → phôi mới → video nhiều màu, tự dựng.</p>
 <form method="post" enctype="multipart/form-data" class="card">
 <div class="row"><div><label>Mã sản phẩm</label><input type="text" name="code" placeholder="VD: LA553" required></div>
 <div><label>Số video cần ra</label><input type="number" name="n_video" value="5" min="1" max="20"></div>
@@ -13,10 +13,10 @@
 <label>Chọn phôi để Muse thay áo vào <span class="hint">– bỏ trống nếu không cần thay phôi</span></label>
 {% if phoi %}<div class="grid">{% for p in phoi %}<label class="pick"><input type="checkbox" name="phoi" value="{{ p }}"><img src="/media/_Kho_Phoi/{{ p }}" loading="lazy"><div class="name">{{ p }}</div></label>{% endfor %}</div>
 {% else %}<p class="muted">Kho phôi đang trống. Thêm phôi ở trang <a href="/kho">Kho phôi & prompt</a>.</p>{% endif %}
-<p class="mt"><button class="btn">Tạo mã & phiếu việc cho Muse</button></p></form>
+<p class="mt"><button class="btn">⚡ Tạo mã & phiếu việc cho Muse</button></p></form>
 <script>
 let t;function drawColors(){clearTimeout(t);t=setTimeout(async()=>{const v=document.getElementById('colors').value;
 const cs=v.split(',').map(s=>s.trim()).filter(Boolean);const r=await fetch('/api/mau-thai?q='+encodeURIComponent(v));const th=(await r.json()).th;
-document.getElementById('colorBox').innerHTML=cs.map((c,i)=>`<div class="card" style="margin:0"><b>${c}</b> → ${th[i]||''}${i==0?' <span class="tag cho_duyet">màu chính</span>':''}
+document.getElementById('colorBox').innerHTML=cs.map((c,i)=>`<div class="stat" style="margin:0"><b>${c}</b> → <span class="mono">${th[i]||''}</span>${i==0?' <span class="tag cho_duyet">màu chính</span>':''}
 <label>Ảnh áo màu ${c}</label><input type="file" name="img_${i}" accept="image/*"></div>`).join('')},300)}
 </script>{% endblock %}

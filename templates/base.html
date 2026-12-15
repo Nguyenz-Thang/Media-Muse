@@ -1,14 +1,33 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Trợ lý Ads{% endblock %} · Trợ lý Ads</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
-<body><nav><span class="brand">👚 Trợ lý Ads Thái</span>
+<title>{% block title %}Trợ lý Ads{% endblock %} · Trợ lý Ads Thái</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><div class="app">
 {% set p = request.path %}
-<a href="/" class="{{ 'on' if p == '/' }}">Tổng quan</a>
-<a href="/tai/moi" class="{{ 'on' if p.startswith('/tai') }}">+ Mã tái</a>
-<a href="/test" class="{{ 'on' if p.startswith('/test') }}">Thiết kế mã test</a>
-<a href="/kho" class="{{ 'on' if p.startswith('/kho') }}">Kho phôi & prompt</a>
-<a href="/cai-dat" class="{{ 'on' if p.startswith('/cai-dat') }}">Cài đặt</a></nav>
+<aside class="side">
+  <div class="logo"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+    <div><b>Trợ lý Ads Thái</b><small>media · muse · ai</small></div></div>
+  <div class="nav-t">Điều phối</div>
+  <a href="/" class="nav {{ 'on' if p == '/' or p.startswith('/ma/') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tổng quan</a>
+  <a href="/tai/moi" class="nav {{ 'on' if p.startswith('/tai') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>Mã tái</a>
+  <a href="/test" class="nav {{ 'on' if p.startswith('/test') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-5 3.6L16.8 20 12 16.5 7.2 20 9 13.6 4 10l6.1-1.2z"/></svg>Thiết kế mã test</a>
+  <div class="nav-t">Dữ liệu</div>
+  <a href="/kho" class="nav {{ 'on' if p.startswith('/kho') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Kho phôi & prompt</a>
+  <a href="/test/thu-vien" class="nav {{ 'on' if p.startswith('/test/thu-vien') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Thư viện chi tiết</a>
+  <a href="/cai-dat" class="nav {{ 'on' if p.startswith('/cai-dat') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Cài đặt</a>
+  <div class="foot">
+    <div><span class="dot {{ 'busy' if he_thong.busy }}"></span>{{ 'Đang xử lý: ' ~ he_thong.busy if he_thong.busy else 'Hệ thống sẵn sàng' }}</div>
+    <div><span class="dot {{ '' if he_thong.kho == 'Google Drive' else 'off' }}"></span>{{ he_thong.kho }}</div>
+    <div><span class="dot {{ '' if he_thong.ai else 'off' }}"></span>AI {{ 'đã kết nối' if he_thong.ai else 'chưa có key' }}</div>
+    <div><span class="dot {{ '' if he_thong.auto else 'off' }}"></span>Tự động {{ 'bật' if he_thong.auto else 'tắt' }}{% if he_thong.last %} · <span class="mono">{{ he_thong.last }}</span>{% endif %}</div>
+  </div>
+</aside>
 <main>{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}{% block body %}{% endblock %}</main>
+</div>
 <script>/* ảnh tải lỗi thì tự thử lại 1 lần */
 document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&!t.dataset.thu){t.dataset.thu=1;setTimeout(()=>{t.src=t.src+(t.src.includes('?')?'&':'?')+'moi=1'},800)}},true);
-function copyText(id){const t=document.getElementById(id).innerText;navigator.clipboard.writeText(t);alert('Đã chép, giờ dán vào Muse')}</script>
-</body></html>
+function copyText(id){const t=document.getElementById(id).innerText;navigator.clipboard.writeText(t);const b=event.target;const o=b.innerText;b.innerText='✓ Đã chép – dán vào Muse';setTimeout(()=>b.innerText=o,1800)}
+/* nút gửi form: báo đang xử lý, tránh bấm 2 lần */
+document.addEventListener('submit',e=>{const b=e.target.querySelector('button.btn:not(.sec)');if(b&&!b.dataset.giu){setTimeout(()=>{b.disabled=true;b.innerText='Đang xử lý…'},10)}},true);
+</script></body></html>

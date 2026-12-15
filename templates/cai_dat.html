@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}Cài đặt{% endblock %}{% block body %}
-<h1>Cài đặt</h1><form method="post" class="card">
+<h1>Cài đặt</h1><p class="sub">Kết nối lưu trữ, AI và chế độ tự động.</p><form method="post" class="card">
 <label>Nơi lưu trữ</label><select name="storage"><option value="local" {{ 'selected' if cfg.storage=='local' }}>Thư mục trên máy (chạy thử)</option>
 <option value="drive" {{ 'selected' if cfg.storage=='drive' }}>Google Drive {{ '' if has_cred else '(chưa có credentials.json)' }}</option></select>
 <p class="hint">Chọn Google Drive lần đầu, trình duyệt sẽ mở trang đăng nhập Google để anh cho phép. Xem HUONG_DAN.md.</p>
@@ -11,6 +11,6 @@
 <div><label>Model OpenAI</label><input type="text" name="openai_model" value="{{ cfg.openai_model }}"></div></div>
 <label>API key Claude <span class="hint">– chỉ cần nếu chọn Claude ở trên</span></label><input type="password" name="anthropic_api_key" value="{{ masked }}" placeholder="sk-ant-...">
 <label>Đường dẫn FFmpeg</label><input type="text" name="ffmpeg" value="{{ cfg.ffmpeg }}"><p class="hint">Để “ffmpeg” nếu đã cài bằng winget.</p>
-<label><input type="checkbox" name="auto" {{ 'checked' if cfg.auto }}> Tự kiểm tra Drive và dựng video khi Muse làm xong, mỗi
-<input type="number" name="auto_minutes" value="{{ cfg.auto_minutes }}" min="1" style="width:70px;display:inline-block"> phút</label>
+<label class="chk" style="display:inline-flex"><input type="checkbox" name="auto" {{ 'checked' if cfg.auto }}> Tự kiểm tra Drive và dựng video khi Muse làm xong, mỗi
+<input type="number" name="auto_minutes" value="{{ cfg.auto_minutes }}" min="1" style="width:70px;display:inline-block;padding:5px 8px"> phút</label>
 <p class="mt"><button class="btn">Lưu cài đặt</button></p></form>{% endblock %}

@@ -1,15 +1,22 @@
 {% extends "base.html" %}{% block title %}Tổng quan{% endblock %}{% block body %}
-<h1>Tổng quan <span class="muted" style="font-size:14px;font-weight:400">· lưu trữ: {{ 'Google Drive' if store.kind=='drive' else 'thư mục trên máy (chạy thử)' }} / {{ store.root_name }}</span></h1>
+<h1>Tổng quan<span class="right"><a class="btn sec" href="/test/dot/moi">+ Thiết kế mẫu test</a> <a class="btn" href="/tai/moi">+ Tạo mã tái</a></span></h1>
+<p class="sub">Lưu trữ: <span class="mono">{{ he_thong.kho }} / {{ he_thong.goc }}</span></p>
+<div class="stats">
+  <div class="stat" style="--c:var(--amber)"><div class="k">Chờ Muse</div><div class="v">{{ dem.get('cho_muse', 0) }}</div></div>
+  <div class="stat" style="--c:var(--cyan)"><div class="k">Đang dựng</div><div class="v">{{ dem.get('dang_dung', 0) }}</div></div>
+  <div class="stat" style="--c:var(--pink)"><div class="k">Chờ duyệt</div><div class="v">{{ dem.get('cho_duyet', 0) }}</div></div>
+  <div class="stat" style="--c:var(--green)"><div class="k">Đã duyệt</div><div class="v">{{ dem.get('da_duyet', 0) }}</div></div>
+  <div class="stat" style="--c:var(--violet)"><div class="k">Đợt thiết kế</div><div class="v">{{ n_dot }}</div></div>
+</div>
 <div class="card"><h2>Câu lệnh gửi cho Muse <button class="btn sm sec right" onclick="copyText('cmd')">Chép</button></h2>
 <div class="cmd" id="cmd">{{ muse_cmd }}</div>
-<p class="muted">Tạo xong các mã thì chép câu này dán vào Muse. Muse làm xong, web sẽ tự phát hiện và dựng video
-{% if state.cfg.auto %}(tự kiểm tra mỗi {{ state.cfg.auto_minutes }} phút{% if state.last_check %}, lần cuối {{ state.last_check }}{% endif %}){% endif %}.</p>
-<form method="post" action="/kiem-tra"><button class="btn">Kiểm tra Drive & dựng ngay</button>
-{% if state.busy %}<span class="tag dang_dung" style="margin-left:10px">Đang xử lý: {{ state.busy }}</span>{% endif %}</form></div>
-<div class="card"><h2>Các mã <span class="right"><a class="btn sm sec" href="/test/dot/moi">+ Thiết kế mẫu test</a> <a class="btn sm" href="/tai/moi">+ Tạo mã tái</a></span></h2>
-{% if rows %}<table><tr><th>Mã</th><th>Loại</th><th>Màu</th><th>Trạng thái</th><th>Video thô</th><th>Video đã dựng</th><th>Tạo lúc</th></tr>
-{% for r in rows %}<tr><td><a href="/ma/{{ r.code }}"><b>{{ r.code }}</b></a></td><td>{{ 'Test' if r.loai == 'TEST' else 'Tái' }}</td><td>{{ r.colors|join(', ') }}</td>
-<td><span class="tag {{ r.status }}">{{ STATUS.get(r.status, r.status) }}</span></td><td>{{ r.n_tho or 0 }}</td><td>{{ r.n_final or 0 }}/{{ r.n_video }}</td><td class="muted">{{ r.created }}</td></tr>{% endfor %}</table>
-{% else %}<p class="muted">Chưa có mã nào. Bấm “+ Tạo mã tái” để bắt đầu.</p>{% endif %}</div>
-<div class="card"><h2>Nhật ký <a class="btn sm sec right" href="/">Tải lại</a></h2><div class="log">{% for l in log %}{{ l }}<br>{% else %}<span class="muted">Chưa có hoạt động</span>{% endfor %}</div></div>
+<p class="muted">Tạo xong các mã thì chép câu này dán vào Muse. Muse làm xong, web tự phát hiện và dựng video
+{% if state.cfg.auto %}(tự kiểm tra mỗi {{ state.cfg.auto_minutes }} phút){% endif %}.</p>
+<form method="post" action="/kiem-tra"><button class="btn">⟳ Kiểm tra Drive & dựng ngay</button></form></div>
+<div class="card"><h2>Các mã</h2>
+{% if rows %}<table><tr><th>Mã</th><th>Loại</th><th>Màu</th><th>Trạng thái</th><th>Video thô</th><th>Đã dựng</th><th>Tạo lúc</th></tr>
+{% for r in rows %}<tr><td><a href="/ma/{{ r.code }}"><b>{{ r.code }}</b></a></td><td><span class="tag plain">{{ 'Test' if r.loai == 'TEST' else 'Tái' }}</span></td><td>{{ r.colors|join(', ') }}</td>
+<td><span class="tag {{ r.status }}">{{ STATUS.get(r.status, r.status) }}</span></td><td class="mono">{{ r.n_tho or 0 }}</td><td class="mono">{{ r.n_final or 0 }}/{{ r.n_video }}</td><td class="muted mono">{{ r.created }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty">Chưa có mã nào. Bấm “+ Tạo mã tái” hoặc “+ Thiết kế mẫu test” để bắt đầu.</div>{% endif %}</div>
+<div class="card"><h2>Nhật ký hệ thống <a class="btn sm sec right" href="/">Tải lại</a></h2><div class="log">{% for l in log %}<div><span class="t">{{ l[:8] }}</span>{{ l[8:] }}</div>{% else %}<span class="t">// chưa có hoạt động</span>{% endfor %}</div></div>
 {% endblock %}

@@ -28,6 +28,16 @@ app.secret_key = "ads-tool-local"
 app.jinja_env.globals.update(STATUS=pl.STATUS, STATUS_TK=ds.STATUS_TK, LOAI_TEN=pl.LOAI_TEN)
 
 LOG = collections.deque(maxlen=200)
+
+
+@app.context_processor
+def _chung():
+    """Thông tin hiện ở thanh menu bên trái của mọi trang."""
+    st = STATE.get("store")
+    return {"he_thong": {"kho": ("Google Drive" if st and st.kind == "drive" else "Thư mục trên máy"),
+                         "goc": st.root_name if st else "", "busy": STATE.get("busy"),
+                         "auto": (STATE.get("cfg") or {}).get("auto"),
+                         "ai": ai.has_key(STATE.get("cfg") or {}), "last": STATE.get("last_check")}}
 JOBS = queue.Queue()
 STATE = {"store": None, "cfg": None, "busy": None, "last_check": None}
 
@@ -84,7 +94,8 @@ def auto_loop():
 def index():
     idx = pl.load_index(store())
     rows = sorted(idx.values(), key=lambda r: r.get("created") or "", reverse=True)
-    return render_template("index.html", rows=rows, log=list(LOG)[:40], state=STATE,
+    dem = collections.Counter(r.get("status") for r in rows)
+    return render_template("index.html", rows=rows, dem=dem, n_dot=len(ds.load_index(store())), log=list(LOG)[:40], state=STATE,
                            muse_cmd=pl.muse_command(store()), store=store())
 
 

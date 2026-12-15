@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% block title %}Thiết kế mã test{% endblock %}{% block body %}
-<h1>Thiết kế mã test <span class="right"><a class="btn sec" href="/test/thu-vien">Thư viện chi tiết</a> <a class="btn" href="/test/dot/moi">+ Đợt thiết kế mới</a></span></h1>
+<h1>Thiết kế mã test<span class="right"><a class="btn sec" href="/test/thu-vien">Thư viện chi tiết</a> <a class="btn" href="/test/dot/moi">+ Đợt thiết kế mới</a></span></h1>
+<p class="sub">Từ 1 áo gốc ra hàng loạt mẫu mới → chọn mẫu đẹp → ra mã → video.</p>
 <div class="card"><h2>Quy trình</h2>
-<ol style="margin:0;padding-left:20px;line-height:1.8">
+<ol class="steps">
 <li><b>Đợt thiết kế mới</b>: tải ảnh áo gốc, chọn chi tiết muốn đổi (cổ, cúc, tay áo, họa tiết…), hoặc để AI gợi ý. Web tự kết hợp ra nhiều mẫu và soạn phiếu cho Muse.</li>
 <li>Gửi câu lệnh cho Muse. Muse vẽ các mẫu rồi lưu lên Drive.</li>
 <li>Mở đợt thiết kế, <b>tích các mẫu ưng</b>, điền mã, rồi bấm <b>Ra mã</b>. Mỗi mẫu thành 1 mã test, kèm phiếu tạo video cho Muse.</li>
@@ -11,11 +12,11 @@
 {% if dots %}<table><tr><th>Đợt</th><th>Tên</th><th>Trạng thái</th><th>Mẫu yêu cầu</th><th>Muse đã trả</th><th>Đã ra mã</th><th>Tạo lúc</th></tr>
 {% for d in dots %}<tr><td><a href="/test/dot/{{ d.id }}"><b>{{ d.id }}</b></a></td><td>{{ d.ten }}</td>
 <td><span class="tag {{ 'cho_muse' if d.status=='cho_muse' else ('cho_duyet' if d.status=='cho_chon' else 'da_duyet') }}">{{ STATUS_TK.get(d.status, d.status) }}</span></td>
-<td>{{ d.n_mau }}</td><td>{{ d.n_kq }}</td><td>{{ d.n_ma }}</td><td class="muted">{{ d.created }}</td></tr>{% endfor %}</table>
-{% else %}<p class="muted">Chưa có đợt thiết kế nào.</p>{% endif %}</div>
+<td class="mono">{{ d.n_mau }}</td><td class="mono">{{ d.n_kq }}</td><td class="mono">{{ d.n_ma }}</td><td class="muted mono">{{ d.created }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty">Chưa có đợt thiết kế nào.</div>{% endif %}</div>
 <div class="card"><h2>Mã test</h2>
 {% if mas %}<table><tr><th>Mã</th><th>Màu</th><th>Trạng thái</th><th>Video</th><th>Tạo lúc</th></tr>
 {% for r in mas %}<tr><td><a href="/ma/{{ r.code }}"><b>{{ r.code }}</b></a></td><td>{{ r.colors|join(', ') }}</td>
-<td><span class="tag {{ r.status }}">{{ STATUS.get(r.status, r.status) }}</span></td><td>{{ r.n_final or 0 }}/{{ r.n_video }}</td><td class="muted">{{ r.created }}</td></tr>{% endfor %}</table>
-{% else %}<p class="muted">Chưa có mã test nào.</p>{% endif %}</div>
+<td><span class="tag {{ r.status }}">{{ STATUS.get(r.status, r.status) }}</span></td><td class="mono">{{ r.n_final or 0 }}/{{ r.n_video }}</td><td class="muted mono">{{ r.created }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty">Chưa có mã test nào.</div>{% endif %}</div>
 {% endblock %}

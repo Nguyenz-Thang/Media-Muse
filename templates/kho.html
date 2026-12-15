@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% block title %}Kho{% endblock %}{% block body %}
-<h1>Kho phôi, nhạc & prompt</h1>
+<h1>Kho phôi, nhạc & prompt</h1><p class="sub">Dữ liệu dùng chung cho mọi mã: phôi người mẫu, nhạc nền, prompt.</p>
 <form method="post" enctype="multipart/form-data">
 <div class="card"><h2>Phôi ({{ phoi|length }}) <span class="hint">– ảnh người mẫu hoặc bối cảnh để Muse thay áo vào</span></h2>
 <div class="grid">{% for p in phoi %}<div><img src="/media/_Kho_Phoi/{{ p }}" loading="lazy"><div class="muted" style="font-size:12px">{{ p }}</div></div>{% endfor %}</div>
 <label>Thêm phôi</label><input type="file" name="phoi" accept="image/*" multiple></div>
-<div class="card"><h2>Nhạc nền ({{ nhac|length }})</h2>{% for n in nhac %}<div>🎵 {{ n }}</div>{% else %}<p class="muted">Chưa có nhạc</p>{% endfor %}
+<div class="card"><h2>Nhạc nền ({{ nhac|length }})</h2>{% for n in nhac %}<div class="mono" style="padding:4px 0">♪ {{ n }}</div>{% else %}<p class="muted">Chưa có nhạc</p>{% endfor %}
 <label>Thêm nhạc <span class="hint">(mp3, m4a, wav)</span></label><input type="file" name="nhac" accept="audio/*" multiple></div>
 <div class="card"><h2>Prompt dùng chung</h2>
 <label>Prompt thay áo vào phôi</label><textarea name="prompt_thay_phoi.txt" rows="4">{{ prompts['prompt_thay_phoi.txt'] }}</textarea>
