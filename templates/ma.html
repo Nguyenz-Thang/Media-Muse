@@ -24,7 +24,7 @@
 <video src="/media/{{ ma.loai }}/{{ ma.code }}/04_Video_final/{{ f }}?v={{ ma.updated }}" controls preload="metadata"></video><div class="name">{{ f }}</div></label>{% endfor %}</div></div>
 <div class="card"><h2>Content tiếng Thái <span class="hint">– sửa thoải mái trước khi lưu</span></h2>
 {% for c in ma.contents %}<label>Content {{ loop.index }}</label><textarea name="content" rows="6">{{ c }}</textarea>{% else %}
-<p class="muted">Chưa có content. Nhập API key Claude ở trang Cài đặt để AI tự viết, hoặc gõ tay dưới đây.</p><textarea name="content" rows="6"></textarea>{% endfor %}
+<p class="muted">Chưa có content. Nhập API key OpenAI ở trang Cài đặt để AI tự viết, hoặc gõ tay dưới đây.</p><textarea name="content" rows="6"></textarea>{% endfor %}
 <p class="mt"><button class="btn">Lưu duyệt & đưa vào danh sách lên camp</button></p></div></form>{% endif %}
 
 {% if ma.tu_dot %}<p class="muted">Ra mã từ đợt thiết kế <a href="/test/dot/{{ ma.tu_dot }}">{{ ma.tu_dot }}</a></p>{% endif %}

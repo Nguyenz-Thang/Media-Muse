@@ -47,7 +47,8 @@ class LocalStore:
         return os.path.exists(self._p(path))
 
     def download(self, path, dest):
-        shutil.copyfile(self._p(path), dest)
+        shutil.copyfile(self._p(path), dest + ".dang_tai")
+        os.replace(dest + ".dang_tai", dest)
         return dest
 
     def upload(self, local_file, path, name=None):
@@ -88,12 +89,17 @@ class DriveStore:
     def __init__(self, service, root_name):
         self.svc = service
         self._ids = {}
-        self._lock = threading.Lock()
+        # Thư viện Google không chạy an toàn khi nhiều luồng gọi cùng lúc -> gọi lần lượt
+        self._api = threading.RLock()
         self.root_name = root_name
         self.root_id = self._find_or_create(root_name, "root")
 
     # ---- tìm / tạo thư mục ----
     def _q(self, q, fields="files(id,name,mimeType,modifiedTime,size)"):
+        with self._api:
+            return self._q_unlocked(q, fields)
+
+    def _q_unlocked(self, q, fields):
         res, token = [], None
         while True:
             r = self.svc.files().list(q=q, fields="nextPageToken," + fields, pageSize=1000,
@@ -113,11 +119,12 @@ class DriveStore:
         return r[0] if r else None
 
     def _find_or_create(self, name, parent):
-        f = self._child(name, parent)
-        if f:
-            return f["id"]
-        meta = {"name": name, "mimeType": FOLDER_MIME, "parents": [parent]}
-        return self.svc.files().create(body=meta, fields="id", supportsAllDrives=True).execute()["id"]
+        with self._api:
+            f = self._child(name, parent)
+            if f:
+                return f["id"]
+            meta = {"name": name, "mimeType": FOLDER_MIME, "parents": [parent]}
+            return self.svc.files().create(body=meta, fields="id", supportsAllDrives=True).execute()["id"]
 
     def _id(self, path, create=False):
         key = tuple(path)
@@ -130,8 +137,7 @@ class DriveStore:
                 parent = self._ids[sub]
                 continue
             if create:
-                with self._lock:
-                    fid = self._find_or_create(name, parent)
+                fid = self._find_or_create(name, parent)
             else:
                 f = self._child(name, parent)
                 fid = f["id"] if f else None
@@ -165,22 +171,31 @@ class DriveStore:
     def download(self, path, dest):
         from googleapiclient.http import MediaIoBaseDownload
         fid = self._id(path)
-        req = self.svc.files().get_media(fileId=fid, supportsAllDrives=True)
-        with open(dest, "wb") as fh:
-            dl = MediaIoBaseDownload(fh, req, chunksize=8 * 1024 * 1024)
-            done = False
-            while not done:
-                _, done = dl.next_chunk()
+        if not fid:
+            raise FileNotFoundError("/".join(path))
+        tmp = dest + ".dang_tai"
+        try:
+            with self._api, open(tmp, "wb") as fh:
+                req = self.svc.files().get_media(fileId=fid, supportsAllDrives=True)
+                dl = MediaIoBaseDownload(fh, req, chunksize=8 * 1024 * 1024)
+                done = False
+                while not done:
+                    _, done = dl.next_chunk()
+            os.replace(tmp, dest)  # chỉ lưu khi tải trọn vẹn
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
         return dest
 
     def _put(self, media, path, name):
         parent = self.ensure(path)
-        existing = self._child(name, parent)
-        if existing:  # ghi đè, giữ nguyên link
-            return self.svc.files().update(fileId=existing["id"], media_body=media,
-                                           supportsAllDrives=True).execute()
-        return self.svc.files().create(body={"name": name, "parents": [parent]}, media_body=media,
-                                       fields="id", supportsAllDrives=True).execute()
+        with self._api:
+            existing = self._child(name, parent)
+            if existing:  # ghi đè, giữ nguyên link
+                return self.svc.files().update(fileId=existing["id"], media_body=media,
+                                               supportsAllDrives=True).execute()
+            return self.svc.files().create(body={"name": name, "parents": [parent]}, media_body=media,
+                                           fields="id", supportsAllDrives=True).execute()
 
     def upload(self, local_file, path, name=None):
         from googleapiclient.http import MediaFileUpload
@@ -197,7 +212,8 @@ class DriveStore:
         fid = self._id(path)
         if not fid:
             return default
-        data = self.svc.files().get_media(fileId=fid, supportsAllDrives=True).execute()
+        with self._api:
+            data = self.svc.files().get_media(fileId=fid, supportsAllDrives=True).execute()
         return data.decode("utf-8")
 
     def write_text(self, path, text):
@@ -206,7 +222,8 @@ class DriveStore:
 
     def rename(self, path, new_name):
         fid = self._id(path)
-        self.svc.files().update(fileId=fid, body={"name": new_name}, supportsAllDrives=True).execute()
+        with self._api:
+            self.svc.files().update(fileId=fid, body={"name": new_name}, supportsAllDrives=True).execute()
         self._ids.pop(tuple(path), None)
 
     def link(self, path):

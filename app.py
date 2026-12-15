@@ -20,6 +20,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 CFG_FILE = os.path.join(BASE, "config.json")
 CACHE = os.path.join(BASE, "cache")
 DEFAULT_CFG = {"storage": "local", "drive_root": "ADS-AO-THAI", "local_root": "du_lieu_thu",
+               "ai_provider": "openai", "openai_api_key": "", "openai_model": ai.OPENAI_MODEL,
                "anthropic_api_key": "", "ffmpeg": "ffmpeg", "auto": True, "auto_minutes": 5}
 
 app = Flask(__name__)
@@ -160,12 +161,16 @@ def media(p):
     if ".." in parts:
         abort(400)
     local = os.path.join(CACHE, "_xem", *parts)
-    if not os.path.exists(local):
+    if not os.path.exists(local) or request.args.get("moi"):
         os.makedirs(os.path.dirname(local), exist_ok=True)
-        if not store().exists(parts):
+        try:
+            store().download(parts, local)
+        except FileNotFoundError:
             abort(404)
-        store().download(parts, local)
-    return send_file(local, conditional=True)
+        except Exception as e:  # noqa: BLE001
+            log(f"Không tải được {'/'.join(parts)} từ Drive: {e}")
+            abort(502)
+    return send_file(local, conditional=True, max_age=0)
 
 
 @app.route("/kho", methods=["GET", "POST"])
@@ -196,8 +201,12 @@ def cai_dat():
         cfg.update({"storage": f.get("storage", "local"), "drive_root": f.get("drive_root") or "ADS-AO-THAI",
                     "ffmpeg": f.get("ffmpeg") or "ffmpeg", "auto": f.get("auto") == "on",
                     "auto_minutes": int(f.get("auto_minutes") or 5)})
-        if f.get("anthropic_api_key", "").strip() and not f["anthropic_api_key"].startswith("••"):
-            cfg["anthropic_api_key"] = f["anthropic_api_key"].strip()
+        cfg["ai_provider"] = f.get("ai_provider") or "openai"
+        cfg["openai_model"] = f.get("openai_model", "").strip() or ai.OPENAI_MODEL
+        for k in ("openai_api_key", "anthropic_api_key"):
+            v = f.get(k, "").strip()
+            if v and not v.startswith("••"):
+                cfg[k] = v
         json.dump(cfg, open(CFG_FILE, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         if (cfg["storage"], cfg["drive_root"]) != old_storage:
             STATE["store"] = None
@@ -211,8 +220,8 @@ def cai_dat():
                 return redirect(url_for("cai_dat"))
         flash("Đã lưu cài đặt")
         return redirect(url_for("cai_dat"))
-    masked = ("••••" + cfg["anthropic_api_key"][-4:]) if cfg.get("anthropic_api_key") else ""
-    return render_template("cai_dat.html", cfg=cfg, masked=masked,
+    mask = lambda k: ("••••" + cfg[k][-4:]) if cfg.get(k) else ""  # noqa: E731
+    return render_template("cai_dat.html", cfg=cfg, masked=mask("anthropic_api_key"), masked_oa=mask("openai_api_key"),
                            has_cred=os.path.exists(os.path.join(BASE, "credentials.json")))
 
 
@@ -242,7 +251,7 @@ def dot_moi():
     s = store()
     text = ds.lib_text(s)
     lib = ds.parse_lib(text)
-    has_ai = ai.has_key(STATE["cfg"].get("anthropic_api_key"))
+    has_ai = ai.has_key(STATE["cfg"])
     if request.method == "GET":
         return render_template("dot_moi.html", lib=lib, has_ai=has_ai, keep=ds.GIU_NGUYEN)
     f = request.form
@@ -264,7 +273,7 @@ def dot_moi():
     if n_ai and has_ai:
         try:
             mt = up.mimetype if up.mimetype in ("image/jpeg", "image/png", "image/webp", "image/gif") else "image/jpeg"
-            for it in ai.suggest_designs(STATE["cfg"].get("anthropic_api_key"), img[1], mt, n_ai, text, f.get("extra", "")):
+            for it in ai.suggest_designs(STATE["cfg"], img[1], mt, n_ai, text, f.get("extra", "")):
                 variants.append({"ten": it["ten"], "mo_ta": it["mo_ta"], "nguon": "AI"})
         except Exception as e:  # noqa: BLE001
             flash(f"AI chưa gợi ý được ({e}), máy sẽ kết hợp từ thư viện thay thế")
@@ -343,6 +352,8 @@ def main():
     STATE["cfg"] = load_cfg()
     STATE["cfg"]["ffmpeg"] = find_ffmpeg(STATE["cfg"].get("ffmpeg"))
     os.makedirs(CACHE, exist_ok=True)
+    import shutil
+    shutil.rmtree(os.path.join(CACHE, "_xem"), ignore_errors=True)  # xóa ảnh xem trước cũ (có thể bị lỗi)
     store()
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=auto_loop, daemon=True).start()

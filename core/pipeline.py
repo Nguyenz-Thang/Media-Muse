@@ -279,12 +279,12 @@ def process_ma(store, cfg, code, cache_dir, log, force=False):
         ma["finals"] = finals
         ma["n_final"] = len(finals)
 
-        if ai.has_key(cfg.get("anthropic_api_key")) and (force or not ma.get("contents")):
+        if ai.has_key(cfg) and (force or not ma.get("contents")):
             log(f"[{code}] Đang viết content tiếng Thái...")
             ex = store.read_text([KHO_PROMPT, "content_mau.txt"], "")
             ex = "" if ex.startswith("(Dán vào đây") else ex
             try:
-                ma["contents"] = ai.write_contents(cfg.get("anthropic_api_key"), ma["info"],
+                ma["contents"] = ai.write_contents(cfg, ma["info"],
                                                    [c["th"] for c in ma["colors"]], ma["n_video"], ex)
                 save_content(store, ma)
             except Exception as e:  # noqa: BLE001 – video vẫn dùng được, chỉ thiếu content

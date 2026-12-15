@@ -38,12 +38,15 @@ Sau bước này, trên Drive sẽ có thư mục `ADS-AO-THAI` với đầy đ�
 
 > Không gửi `credentials.json` và `token.json` cho ai. Hai file này cho phép truy cập Drive của anh.
 
-## 3. AI viết content (tùy chọn)
+## 3. AI viết content & gợi ý thiết kế (tùy chọn) – dùng OpenAI
 
-1. Lấy API key ở https://platform.claude.com, mục **API Keys**.
-2. Dán key vào trang **Cài đặt** của web.
+1. Vào https://platform.openai.com, đăng nhập. Vào **Settings → Billing**, nạp ít tiền (5 USD là dùng được lâu).
+2. Vào **API keys → Create new secret key**, **chép key ngay** (chỉ hiện 1 lần).
+3. Trên web: **Cài đặt** → AI chọn **OpenAI** → dán key → **Lưu**.
+   - Model mặc định `gpt-5.4-mini` (rẻ, nhanh, xem được ảnh). Muốn viết hay hơn có thể đổi sang model lớn hơn, ví dụ `gpt-5.5`.
+   - Lưu ý: gói ChatGPT Plus **không** bao gồm API, API tính tiền riêng theo lượt dùng.
 
-Phí tính theo lượt dùng, mỗi mã chỉ tốn khoảng vài trăm đồng. Không có key thì web vẫn dựng video bình thường, anh gõ content tay.
+Không có key thì web vẫn dựng video bình thường, anh gõ content tay. Muốn dùng Claude thì chọn Claude và dán key Claude.
 
 ## 4. Dùng hằng ngày
 
@@ -77,7 +80,7 @@ Phí tính theo lượt dùng, mỗi mã chỉ tốn khoảng vài trăm đồng
    - Chọn số mẫu muốn ra, ví dụ 12, và nguồn ý tưởng:
      - **Ý tưởng anh tự gõ:** mỗi dòng 1 mẫu, được dùng trước tiên.
      - **Máy kết hợp:** lấy từ các chi tiết anh tích, mỗi mẫu đổi 1–3 chi tiết, không trùng nhau.
-     - **AI gợi ý:** AI xem ảnh áo gốc rồi đề xuất ý tưởng. Cần API key Claude.
+     - **AI gợi ý:** AI xem ảnh áo gốc rồi đề xuất ý tưởng. Cần API key OpenAI (mục 3).
    - Bấm **Tạo**. Web soạn phiếu cho Muse, ghi prompt riêng cho từng mẫu và tên file cần lưu.
 3. Gửi câu lệnh cho Muse. Muse vẽ các mẫu rồi lưu vào `THIET_KE/<đợt>/Ket_qua`.
 4. Mở đợt thiết kế:

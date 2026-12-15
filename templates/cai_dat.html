@@ -4,7 +4,12 @@
 <option value="drive" {{ 'selected' if cfg.storage=='drive' }}>Google Drive {{ '' if has_cred else '(chưa có credentials.json)' }}</option></select>
 <p class="hint">Chọn Google Drive lần đầu, trình duyệt sẽ mở trang đăng nhập Google để anh cho phép. Xem HUONG_DAN.md.</p>
 <label>Tên thư mục gốc trên Drive</label><input type="text" name="drive_root" value="{{ cfg.drive_root }}">
-<label>API key Claude <span class="hint">– để AI viết content tiếng Thái (bỏ trống nếu chưa dùng)</span></label><input type="password" name="anthropic_api_key" value="{{ masked }}" placeholder="sk-ant-...">
+<label>AI viết content & gợi ý thiết kế</label><select name="ai_provider">
+<option value="openai" {{ 'selected' if cfg.ai_provider != 'anthropic' }}>OpenAI (ChatGPT)</option>
+<option value="anthropic" {{ 'selected' if cfg.ai_provider == 'anthropic' }}>Claude</option></select>
+<div class="row"><div><label>API key OpenAI <span class="hint">– lấy ở platform.openai.com → API keys</span></label><input type="password" name="openai_api_key" value="{{ masked_oa }}" placeholder="sk-..."></div>
+<div><label>Model OpenAI</label><input type="text" name="openai_model" value="{{ cfg.openai_model }}"></div></div>
+<label>API key Claude <span class="hint">– chỉ cần nếu chọn Claude ở trên</span></label><input type="password" name="anthropic_api_key" value="{{ masked }}" placeholder="sk-ant-...">
 <label>Đường dẫn FFmpeg</label><input type="text" name="ffmpeg" value="{{ cfg.ffmpeg }}"><p class="hint">Để “ffmpeg” nếu đã cài bằng winget.</p>
 <label><input type="checkbox" name="auto" {{ 'checked' if cfg.auto }}> Tự kiểm tra Drive và dựng video khi Muse làm xong, mỗi
 <input type="number" name="auto_minutes" value="{{ cfg.auto_minutes }}" min="1" style="width:70px;display:inline-block"> phút</label>

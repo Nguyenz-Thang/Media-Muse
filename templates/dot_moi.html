@@ -16,7 +16,7 @@
 <option value="thu_vien">Máy kết hợp từ các chi tiết đã tích</option>
 <option value="ca_hai" {{ '' if has_ai else 'disabled' }}>Một nửa AI gợi ý, một nửa máy kết hợp</option>
 <option value="ai" {{ '' if has_ai else 'disabled' }}>Toàn bộ AI xem ảnh rồi gợi ý</option></select>
-{% if not has_ai %}<p class="hint">Muốn AI gợi ý thì nhập API key Claude ở trang Cài đặt.</p>{% endif %}</div></div>
+{% if not has_ai %}<p class="hint">Muốn AI gợi ý thì nhập API key OpenAI ở trang Cài đặt.</p>{% endif %}</div></div>
 <label>Ý tưởng anh tự nghĩ <span class="hint">– mỗi dòng 1 mẫu, dạng “tên: mô tả”. Các ý này được ưu tiên trước</span></label>
 <textarea name="tu_y" rows="3" placeholder="Cổ V + nơ: cổ chữ V sâu vừa, thắt nơ mảnh cùng vải ở giữa cổ"></textarea>
 <label>Yêu cầu thêm cho mọi mẫu <span class="hint">(tuỳ chọn)</span></label><input type="text" name="extra" placeholder="VD: phong cách sang trọng, hợp mặc đi chùa"></div>

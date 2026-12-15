@@ -8,5 +8,7 @@
 <a href="/kho" class="{{ 'on' if p.startswith('/kho') }}">Kho phôi & prompt</a>
 <a href="/cai-dat" class="{{ 'on' if p.startswith('/cai-dat') }}">Cài đặt</a></nav>
 <main>{% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}{% block body %}{% endblock %}</main>
-<script>function copyText(id){const t=document.getElementById(id).innerText;navigator.clipboard.writeText(t);alert('Đã chép, giờ dán vào Muse')}</script>
+<script>/* ảnh tải lỗi thì tự thử lại 1 lần */
+document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&!t.dataset.thu){t.dataset.thu=1;setTimeout(()=>{t.src=t.src+(t.src.includes('?')?'&':'?')+'moi=1'},800)}},true);
+function copyText(id){const t=document.getElementById(id).innerText;navigator.clipboard.writeText(t);alert('Đã chép, giờ dán vào Muse')}</script>
 </body></html>
