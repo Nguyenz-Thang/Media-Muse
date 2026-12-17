@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block title %}{{ dot.id }}{% endblock %}{% block body %}
 <h1>Đợt thiết kế <span class="mono">{{ dot.id }}</span></h1><p class="sub">{{ dot.ten if dot.ten != dot.id else 'Chọn các mẫu ưng để ra mã test' }}</p>
-<div class="row"><div class="card" style="flex:0 0 220px"><h2>Áo gốc</h2><img src="/media/THIET_KE/{{ dot.id }}/{{ dot.goc }}" class="preview" style="border-style:solid"></div>
+<div class="row"><div class="card" style="flex:0 0 220px"><h2>Áo gốc</h2><img src="/media/THIET_KE/{{ dot.id }}/{{ dot.goc }}?w=600" class="preview" style="border-style:solid"></div>
 <div class="card" style="flex:1"><h2>Gửi việc cho Muse {% if not missing %}<span class="tag da_duyet">Muse đã trả đủ mẫu</span>{% endif %}</h2>
 <div class="cmd" id="cmd">{{ muse_cmd }}</div><p><button class="btn sm sec" onclick="copyText('cmd')">Chép câu lệnh</button></p>
 <p class="muted">Muse đã trả {{ res|length }}/{{ dot.variants|length }} mẫu. Tải lại trang để cập nhật.</p>
@@ -11,7 +11,7 @@
 <div class="card"><h2>Chọn mẫu ra mã <span class="hint">– tích các mẫu ưng (hợp mắt, chi tiết lạ, chi tiết đang win)</span></h2>
 <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))">{% for r in res %}{% set done = dot.chosen.get(r.file) %}
 <div class="pick" style="{{ 'opacity:.55' if done }}"><label style="margin:0;cursor:pointer">{% if not done %}<input type="checkbox" name="pick" value="{{ r.file }}">{% endif %}
-<img src="/media/THIET_KE/{{ dot.id }}/Ket_qua/{{ r.file }}" loading="lazy" style="aspect-ratio:9/16"></label>
+<img src="/media/THIET_KE/{{ dot.id }}/Ket_qua/{{ r.file }}?w=480" loading="lazy" style="aspect-ratio:9/16"></label>
 <div class="name"><b>{{ r.variant.so if r.variant else '?' }}</b> · {{ r.variant.ten if r.variant else r.file }}</div>
 {% if done %}<div><span class="tag da_duyet">Đã ra mã <a href="/ma/{{ done }}">{{ done }}</a></span></div>
 {% else %}<input type="text" name="code_{{ r.file }}" value="{{ codes[r.file] }}" style="margin-top:4px;padding:5px 8px" title="Mã">
@@ -19,7 +19,7 @@
 <div class="card"><h2>Tạo video cho các mẫu đã chọn</h2>
 <label class="chk"><input type="radio" name="cach" value="video" checked> Tạo video luôn từ ảnh thiết kế</label>
 <label class="chk"><input type="radio" name="cach" value="phoi"> Thay vào phôi khác rồi mới tạo video</label>
-{% if phoi %}<div class="grid mt">{% for p in phoi %}<label class="pick"><input type="checkbox" name="phoi" value="{{ p }}"><img src="/media/_Kho_Phoi/{{ p }}" loading="lazy"><div class="name">{{ p }}</div></label>{% endfor %}</div>
+{% if phoi %}<div class="grid mt">{% for p in phoi %}<label class="pick"><input type="checkbox" name="phoi" value="{{ p }}"><img src="/media/_Kho_Phoi/{{ p }}?w=480" loading="lazy"><div class="name">{{ p }}</div></label>{% endfor %}</div>
 {% else %}<p class="muted">Kho phôi trống, thêm ở <a href="/kho">Kho phôi & prompt</a>.</p>{% endif %}
 <div class="row"><div><label>Số video mỗi mã</label><input type="number" name="n_video" value="1" min="1" max="5"></div>
 <div><label>Âm thanh</label><select name="audio"><option value="auto">Tự động (có tiếng Thái thì giữ, không thì thêm nhạc)</option><option value="goc">Giữ tiếng gốc</option><option value="nhac">Dùng nhạc trong kho</option></select></div></div>

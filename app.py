@@ -259,7 +259,24 @@ def media(p):
         except Exception as e:  # noqa: BLE001
             log(f"Không tải được {'/'.join(parts)} từ Drive: {e}")
             abort(502)
+    w = request.args.get("w", type=int)
+    if w and local.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        return send_file(thumb(local, min(max(w, 120), 1200)), conditional=True, max_age=86400)
     return send_file(local, conditional=True, max_age=0)
+
+
+def thumb(local, w):
+    """Ảnh thu nhỏ (JPEG) để trang tải nhanh: ảnh gốc 1-3MB -> khoảng 30-80KB."""
+    from PIL import Image, ImageOps
+    out = f"{local}.w{w}.jpg"
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(local):
+        with Image.open(local) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            im.thumbnail((w, w * 3))
+            tmp = f"{out}.{threading.get_ident()}.tmp"
+            im.save(tmp, "JPEG", quality=82, optimize=True)
+            os.replace(tmp, out)
+    return out
 
 
 @app.route("/kho", methods=["GET", "POST"])
@@ -483,14 +500,15 @@ def main():
     port = int(os.environ.get("PORT", 5000))
     if host not in ("127.0.0.1", "localhost") and not has_password():
         raise SystemExit("Đang mở web ra ngoài (HOST=%s) mà chưa có mật khẩu. Đặt biến WEB_PASSWORD rồi chạy lại." % host)
-    if os.environ.get("SERVER"):  # chạy trên server: dùng waitress, không mở trình duyệt
-        from waitress import serve
-        log(f"Web chạy tại {host}:{port} (dữ liệu: {DATA})")
-        serve(app, host=host, port=port, threads=8)
-        return
-    if not os.environ.get("NO_BROWSER"):
+    if not os.environ.get("NO_BROWSER") and not os.environ.get("SERVER"):
         threading.Timer(1.5, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
-    app.run(host=host, port=port, debug=False, threaded=True)
+    try:  # waitress: nhóm luồng cố định -> giữ được kết nối Drive, trang nhanh hơn
+        from waitress import serve
+    except ImportError:
+        app.run(host=host, port=port, debug=False, threaded=True)
+        return
+    log(f"Web chạy tại http://{host}:{port} (dữ liệu: {DATA})")
+    serve(app, host=host, port=port, threads=12, channel_timeout=300)
 
 
 if __name__ == "__main__":

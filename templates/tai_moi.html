@@ -11,7 +11,7 @@
 <label>Thông tin sản phẩm <span class="hint">– chất vải, kiểu dáng, size, giá… (dùng để AI viết content)</span></label>
 <textarea name="info" placeholder="Áo cổ đổ, vải tuyết mưa dập nổi hoa hồng, tay lỡ, form suông che bụng, size M-2XL, giá 390 baht"></textarea>
 <label>Chọn phôi để Muse thay áo vào <span class="hint">– bỏ trống nếu không cần thay phôi</span></label>
-{% if phoi %}<div class="grid">{% for p in phoi %}<label class="pick"><input type="checkbox" name="phoi" value="{{ p }}"><img src="/media/_Kho_Phoi/{{ p }}" loading="lazy"><div class="name">{{ p }}</div></label>{% endfor %}</div>
+{% if phoi %}<div class="grid">{% for p in phoi %}<label class="pick"><input type="checkbox" name="phoi" value="{{ p }}"><img src="/media/_Kho_Phoi/{{ p }}?w=480" loading="lazy"><div class="name">{{ p }}</div></label>{% endfor %}</div>
 {% else %}<p class="muted">Kho phôi đang trống. Thêm phôi ở trang <a href="/kho">Kho phôi & prompt</a>.</p>{% endif %}
 <p class="mt"><button class="btn">⚡ Tạo mã & phiếu việc cho Muse</button></p></form>
 <script>

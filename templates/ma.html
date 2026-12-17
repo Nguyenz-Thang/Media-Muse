@@ -3,7 +3,7 @@
 {% if link %}<a class="btn sm sec right" href="{{ link }}" target="_blank">↗ Mở thư mục trên Drive</a>{% endif %}</h1><p class="sub">Tạo lúc <span class="mono">{{ ma.created }}</span> · cập nhật <span class="mono">{{ ma.updated }}</span></p>
 {% if ma.error %}<div class="flash">Lỗi lần dựng trước: {{ ma.error }}</div>{% endif %}
 <div class="card"><h2>Màu & ảnh gốc</h2><div class="grid">{% for c in ma.colors %}<div>
-{% if c.image %}<img src="/media/{{ ma.loai }}/{{ ma.code }}/01_Anh_goc/{{ c.image }}" loading="lazy">{% endif %}
+{% if c.image %}<img src="/media/{{ ma.loai }}/{{ ma.code }}/01_Anh_goc/{{ c.image }}?w=480" loading="lazy">{% endif %}
 <div><b>{{ c.vi }}</b> · {{ c.th }} {% if c.main %}<span class="tag cho_duyet">chính</span>{% endif %}</div>
 <div class="muted">{{ by.get(c.slug, [])|length }} video thô</div></div>{% endfor %}</div>
 {% if unknown %}<p class="flash mt">Có {{ unknown|length }} video tên không đúng mẫu &lt;Màu&gt;__&lt;số&gt;.mp4: {{ unknown|join(', ') }}</p>{% endif %}</div>

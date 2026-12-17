@@ -86,20 +86,31 @@ class DriveStore:
 
     kind = "drive"
 
-    def __init__(self, service, root_name):
-        self.svc = service
+    TEXT_TTL = 60  # giây giữ file chữ (json, txt) trong bộ nhớ để mở trang nhanh
+
+    def __init__(self, service_factory, root_name):
+        # Thư viện Google không an toàn khi nhiều luồng dùng chung 1 kết nối
+        # -> mỗi luồng có kết nối riêng, các trang không phải xếp hàng chờ nhau.
+        self._factory = service_factory
+        self._local = threading.local()
         self._ids = {}
-        # Thư viện Google không chạy an toàn khi nhiều luồng gọi cùng lúc -> gọi lần lượt
-        self._api = threading.RLock()
+        self._text = {}  # path -> (thời điểm, nội dung)
+        self._api = threading.RLock()  # chỉ dùng khi tạo thư mục / file, tránh tạo trùng
         self.root_name = root_name
         self.root_id = self._find_or_create(root_name, "root")
 
+    @property
+    def svc(self):
+        s = getattr(self._local, "svc", None)
+        if s is None:
+            s = self._local.svc = self._factory()
+        return s
+
+    def _forget(self, path):
+        self._text.pop(tuple(path), None)
+
     # ---- tìm / tạo thư mục ----
     def _q(self, q, fields="files(id,name,mimeType,modifiedTime,size)"):
-        with self._api:
-            return self._q_unlocked(q, fields)
-
-    def _q_unlocked(self, q, fields):
         res, token = [], None
         while True:
             r = self.svc.files().list(q=q, fields="nextPageToken," + fields, pageSize=1000,
@@ -173,9 +184,9 @@ class DriveStore:
         fid = self._id(path)
         if not fid:
             raise FileNotFoundError("/".join(path))
-        tmp = dest + ".dang_tai"
+        tmp = f"{dest}.{threading.get_ident()}.dang_tai"
         try:
-            with self._api, open(tmp, "wb") as fh:
+            with open(tmp, "wb") as fh:
                 req = self.svc.files().get_media(fileId=fid, supportsAllDrives=True)
                 dl = MediaIoBaseDownload(fh, req, chunksize=8 * 1024 * 1024)
                 done = False
@@ -200,31 +211,38 @@ class DriveStore:
     def upload(self, local_file, path, name=None):
         from googleapiclient.http import MediaFileUpload
         name = name or os.path.basename(local_file)
+        self._forget(list(path) + [name])
         return self._put(MediaFileUpload(local_file, resumable=True), path, name)
 
     def upload_bytes(self, data, path, name):
         from googleapiclient.http import MediaIoBaseUpload
         import mimetypes
         mt = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        self._forget(list(path) + [name])
         return self._put(MediaIoBaseUpload(io.BytesIO(data), mimetype=mt, resumable=False), path, name)
 
     def read_text(self, path, default=None):
+        hit = self._text.get(tuple(path))
+        if hit and time.time() - hit[0] < self.TEXT_TTL:
+            return hit[1] if hit[1] is not None else default
         fid = self._id(path)
         if not fid:
             return default
-        with self._api:
-            data = self.svc.files().get_media(fileId=fid, supportsAllDrives=True).execute()
-        return data.decode("utf-8")
+        data = self.svc.files().get_media(fileId=fid, supportsAllDrives=True).execute().decode("utf-8")
+        self._text[tuple(path)] = (time.time(), data)
+        return data
 
     def write_text(self, path, text):
         self.upload_bytes(text.encode("utf-8"), path[:-1], path[-1])
         self._ids.pop(tuple(path), None)
+        self._text[tuple(path)] = (time.time(), text)  # vừa ghi -> đọc lại lấy luôn, khỏi gọi Drive
 
     def rename(self, path, new_name):
         fid = self._id(path)
-        with self._api:
-            self.svc.files().update(fileId=fid, body={"name": new_name}, supportsAllDrives=True).execute()
+        self.svc.files().update(fileId=fid, body={"name": new_name}, supportsAllDrives=True).execute()
         self._ids.pop(tuple(path), None)
+        self._forget(path)
+        self._forget(list(path[:-1]) + [new_name])
 
     def link(self, path):
         fid = self._id(path)
@@ -258,7 +276,8 @@ def drive_service(base_dir):
             creds = InstalledAppFlow.from_client_secrets_file(cred_file, SCOPES).run_local_server(port=0)
         with open(token_file, "w") as f:
             f.write(creds.to_json())
-    return build("drive", "v3", credentials=creds, cache_discovery=False)
+    # trả về hàm tạo kết nối: mỗi luồng gọi 1 lần để có kết nối riêng
+    return lambda: build("drive", "v3", credentials=creds, cache_discovery=False)
 
 
 def make_store(cfg, base_dir):
