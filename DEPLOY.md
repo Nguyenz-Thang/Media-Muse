@@ -20,6 +20,7 @@ Web chứa API key OpenAI và quyền vào Google Drive của anh. Không có m�
 1. Mở web trên máy như mọi ngày, vào **Cài đặt**.
 2. Ở mục **Mật khẩu đăng nhập web**, nhập mật khẩu 2 lần (ít nhất 8 ký tự, nên dài và khó đoán), rồi bấm **Lưu cài đặt**.
 3. Từ giờ mở web sẽ hiện trang đăng nhập. Một trình duyệt đăng nhập 1 lần dùng được 30 ngày. Sai 5 lần thì bị khóa 10 phút.
+4. **Quên mật khẩu:** trên máy đang chạy web, bấm đúp `dat_mat_khau.bat`, gõ mật khẩu mới 2 lần (chữ không hiện khi gõ), rồi tắt và chạy lại `chay_web.bat`. Cài đặt, key và Drive giữ nguyên.
 
 ---
 
